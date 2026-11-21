@@ -1,0 +1,7 @@
+{
+  "fixed_before_results": true,
+  "H1": {"metric": "fine_tuned_minus_base_execution_accuracy_points", "target": 15},
+  "H2": {"metric": "absolute_gap_to_gpt_oss_20b_points", "target_max": 10},
+  "H3": {"metric": "local_api_cost_usd", "target": 0, "cpu_speed": "measured_not_assumed"},
+  "H4": {"metric": "full_minus_q4_execution_accuracy_points", "target_max": 3}
+}

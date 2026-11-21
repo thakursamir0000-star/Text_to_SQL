@@ -1,0 +1,17 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+data/
+models/
+cache/
+checkpoints/
+*.gguf
+results/raw/
+results/*.jsonl
+wandb/
+.streamlit/secrets.toml
+work/
+*.egg-info/

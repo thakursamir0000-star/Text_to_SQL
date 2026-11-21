@@ -1,0 +1,11 @@
+seed: 42
+max_new_tokens: 256
+temperature: 0.0
+timeout_seconds: 5.0
+bootstrap_samples: 10000
+max_prompt_tokens: 4096
+sample_rows_per_table: 3
+models:
+  base: Qwen/Qwen2.5-Coder-1.5B-Instruct
+  gpt_oss_20b: openai/gpt-oss-20b
+  gpt_oss_120b: openai/gpt-oss-120b
