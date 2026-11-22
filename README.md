@@ -47,6 +47,12 @@ These are portfolio-subset results, not official Spider leaderboard scores. “E
 
 One implementation limitation is retained for reproducibility: training tokenized the raw shared prompt, while Hugging Face evaluation wrapped that prompt in Qwen's chat template. The saved result remains valid for this exact pipeline, but a future pre-registered run should apply the same chat template during training and inference. No post-test retraining was performed.
 
+## Local demo
+
+The Streamlit demo selects a Spider SQLite database, generates schema-aware SQL with the local LoRA model, executes it read-only, and displays the result with model and SQL latency. This verified `college_2` example generated a valid grouped student count in 25.17 seconds on CPU; SQLite execution took 0.005 seconds.
+
+![Streamlit text-to-SQL demo showing a successful query and result table](docs/images/streamlit-demo.png)
+
 ## What is implemented
 
 - deterministic Spider loading and a seeded 5% validation split by database;
