@@ -41,10 +41,18 @@ def main() -> None:
     parser.add_argument("--timeout-seconds", type=float, default=5.0)
     parser.add_argument("--max-schema-chars", type=int, default=12000)
     parser.add_argument("--sample-rows", type=int, default=3)
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Resume an interrupted run from OUTPUT.partial without repeating completed examples",
+    )
     args = parser.parse_args()
 
+    partial_output = args.output.with_suffix(args.output.suffix + ".partial")
     if args.output.exists():
         raise SystemExit(f"Refusing to overwrite scored run: {args.output}")
+    if partial_output.exists() and not args.resume:
+        raise SystemExit(f"Partial run exists; pass --resume or remove it: {partial_output}")
     is_openrouter = "openrouter.ai" in args.base_url
     budget = float(os.environ.get("OPENROUTER_BUDGET_USD", "0")) if is_openrouter else None
     api_key = os.environ.get(args.api_key_env)
@@ -53,22 +61,36 @@ def main() -> None:
             "OpenRouter runs require an API key, --provider, and positive "
             "OPENROUTER_BUDGET_USD"
         )
-    model = build_model(args)
+    examples = read_jsonl(args.examples)
     records: list[dict] = []
-    for index, example in enumerate(tqdm(read_jsonl(args.examples))):
-        spent = sum(row["cost_usd"] or 0 for row in records)
-        if budget is not None and spent >= budget:
-            raise SystemExit(
-                f"Budget cap reached (${spent:.6f}); partial raw run was not written"
+    if partial_output.exists():
+        with partial_output.open(encoding="utf-8") as handle:
+            records = [json.loads(line) for line in handle if line.strip()]
+        for index, record in enumerate(records):
+            expected = examples[index]
+            if (record["db_id"], record["question"]) != (expected.db_id, expected.question):
+                raise SystemExit("Partial output does not match the requested evaluation split")
+    model = build_model(args)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with partial_output.open("a", encoding="utf-8") as partial_handle:
+        for index in tqdm(range(len(records), len(examples)), initial=len(records), total=len(examples)):
+            example = examples[index]
+            spent = sum(row["cost_usd"] or 0 for row in records)
+            if budget is not None and spent >= budget:
+                raise SystemExit(
+                    f"Budget cap reached (${spent:.6f}); partial raw run was preserved"
+                )
+            database = args.databases / example.db_id / f"{example.db_id}.sqlite"
+            schema = trim_schema(
+                schema_from_database(database, args.sample_rows), args.max_schema_chars
             )
-        database = args.databases / example.db_id / f"{example.db_id}.sqlite"
-        schema = trim_schema(schema_from_database(database, args.sample_rows), args.max_schema_chars)
-        prompt = make_prompt(schema, example.question)
-        generation = model.generate(prompt, args.max_new_tokens)
-        predicted_sql = extract_sql(generation.text)
-        score = score_prediction(database, predicted_sql, example.query, args.timeout_seconds)
-        records.append(
-            {
+            prompt = make_prompt(schema, example.question)
+            generation = model.generate(prompt, args.max_new_tokens)
+            predicted_sql = extract_sql(generation.text)
+            score = score_prediction(
+                database, predicted_sql, example.query, args.timeout_seconds
+            )
+            record = {
                 "index": index,
                 "db_id": example.db_id,
                 "question": example.question,
@@ -76,6 +98,7 @@ def main() -> None:
                 "predicted_sql": predicted_sql,
                 "difficulty": example.difficulty,
                 "correct": score["correct"],
+                "exact_match": score["exact_match"],
                 "valid_sql": score["valid_sql"],
                 "latency_seconds": generation.latency_seconds,
                 "prompt_tokens": generation.prompt_tokens,
@@ -83,13 +106,11 @@ def main() -> None:
                 "cost_usd": generation.cost_usd,
                 "error": score["predicted"]["error"],
             }
-        )
+            records.append(record)
+            partial_handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+            partial_handle.flush()
 
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(
-        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in records),
-        encoding="utf-8",
-    )
+    partial_output.replace(args.output)
     summary = summarize(records)
     summary.update(
         {

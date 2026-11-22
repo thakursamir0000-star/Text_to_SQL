@@ -15,3 +15,5 @@ wandb/
 .streamlit/secrets.toml
 work/
 *.egg-info/
+serve_hf.*.log
+streamlit.*.log

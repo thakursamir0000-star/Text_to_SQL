@@ -1,7 +1,33 @@
 from __future__ import annotations
 
+import re
 import sqlite3
 from pathlib import Path
+
+_QUESTION_STOP_WORDS = {
+    "and",
+    "are",
+    "each",
+    "for",
+    "from",
+    "have",
+    "how",
+    "many",
+    "most",
+    "the",
+    "there",
+    "which",
+    "with",
+}
+
+
+def _normalized_token(value: str) -> str:
+    value = value.lower()
+    if value.endswith("ies") and len(value) > 4:
+        return value[:-3] + "y"
+    if value.endswith("s") and not value.endswith("ss") and len(value) > 3:
+        return value[:-1]
+    return value
 
 
 def quote_identifier(value: str) -> str:
@@ -18,6 +44,8 @@ def _literal(value: object) -> str:
 
 def schema_from_connection(connection: sqlite3.Connection, sample_rows: int = 3) -> str:
     """Render deterministic CREATE statements plus representative INSERT rows."""
+    # Some Spider databases contain legacy malformed UTF-8 text values.
+    connection.text_factory = lambda value: value.decode("utf-8", errors="replace")
     rows = connection.execute(
         "SELECT name, sql FROM sqlite_master "
         "WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
@@ -68,3 +96,44 @@ def trim_schema(schema: str, max_chars: int) -> str:
         kept.append(block)
         used += extra
     return "\n\n".join(kept) + "\n\n-- Schema truncated deterministically."
+
+
+def select_relevant_schema(schema: str, question: str, max_chars: int) -> str:
+    """Keep question-matching tables and their directly referenced tables."""
+    terms = {
+        _normalized_token(token)
+        for token in re.findall(r"[A-Za-z][A-Za-z0-9_]*", question)
+        if len(token) > 2 and token.lower() not in _QUESTION_STOP_WORDS
+    }
+    blocks = schema.split("\n\n")
+    table_blocks: list[tuple[str, str, set[str], set[str]]] = []
+    for block in blocks:
+        match = re.search(r"CREATE\s+TABLE\s+[`\"\[]?([^\s(`\"\]]+)", block, re.IGNORECASE)
+        if not match:
+            continue
+        table_name = match.group(1)
+        identifiers = {
+            _normalized_token(token)
+            for token in re.findall(r"[A-Za-z][A-Za-z0-9_]*", block)
+        }
+        references = {
+            match.group(1).lower()
+            for match in re.finditer(
+                r"REFERENCES\s+[`\"\[]?([^\s(`\"\]]+)", block, re.IGNORECASE
+            )
+        }
+        table_blocks.append((table_name, block, identifiers, references))
+
+    selected = {
+        name.lower()
+        for name, _block, identifiers, _references in table_blocks
+        if terms.intersection(identifiers)
+    }
+    if not selected:
+        return trim_schema(schema, max_chars)
+    for name, _block, _identifiers, references in table_blocks:
+        if name.lower() in selected:
+            selected.update(references)
+
+    chosen = [block for name, block, _ids, _refs in table_blocks if name.lower() in selected]
+    return trim_schema("\n\n".join(chosen), max_chars)

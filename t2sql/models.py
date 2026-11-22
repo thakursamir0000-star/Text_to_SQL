@@ -68,19 +68,36 @@ class OpenAICompatibleModel:
 
 
 class HuggingFaceModel:
-    def __init__(self, model_name_or_path: str, adapter_path: str | None = None) -> None:
+    def __init__(
+        self,
+        model_name_or_path: str,
+        adapter_path: str | None = None,
+        offload_folder: str | None = None,
+    ) -> None:
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         self.torch = torch
         self.tokenizer = AutoTokenizer.from_pretrained(model_name_or_path)
-        self.model = AutoModelForCausalLM.from_pretrained(
-            model_name_or_path, device_map="auto", torch_dtype="auto"
-        )
+        if torch.cuda.is_available():
+            load_options: dict = {"device_map": "auto", "dtype": torch.float16}
+            if offload_folder:
+                load_options["offload_folder"] = offload_folder
+        else:
+            # AVX2 CPUs execute float32 matrix operations much faster than
+            # emulated float16 operations. Keep the explicit CPU map so PEFT
+            # does not recalculate a disk-offload map.
+            load_options = {"device_map": {"": "cpu"}, "dtype": torch.float32}
+        self.model = AutoModelForCausalLM.from_pretrained(model_name_or_path, **load_options)
         if adapter_path:
             from peft import PeftModel
 
-            self.model = PeftModel.from_pretrained(self.model, adapter_path)
+            adapter_options: dict = {"device_map": load_options["device_map"]}
+            if offload_folder:
+                adapter_options["offload_folder"] = offload_folder
+            self.model = PeftModel.from_pretrained(
+                self.model, adapter_path, **adapter_options
+            )
 
     def generate(self, prompt: str, max_new_tokens: int = 256) -> Generation:
         messages = [{"role": "user", "content": prompt}]
@@ -88,7 +105,12 @@ class HuggingFaceModel:
         inputs = self.tokenizer(text, return_tensors="pt").to(self.model.device)
         started = time.perf_counter()
         with self.torch.inference_mode():
-            outputs = self.model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False)
+            outputs = self.model.generate(
+                **inputs,
+                max_new_tokens=max_new_tokens,
+                max_time=float(os.getenv("T2SQL_MAX_GENERATION_SECONDS", "180")),
+                do_sample=False,
+            )
         elapsed = time.perf_counter() - started
         generated = outputs[0, inputs["input_ids"].shape[1] :]
         return Generation(
@@ -104,4 +126,5 @@ def local_model_from_env() -> OpenAICompatibleModel:
         model=os.getenv("T2SQL_API_MODEL", "t2sql-q4"),
         base_url=os.getenv("T2SQL_API_BASE", "http://127.0.0.1:8080/v1"),
         api_key=os.getenv("T2SQL_API_KEY", "local"),
+        timeout=float(os.getenv("T2SQL_API_TIMEOUT_SECONDS", "600")),
     )

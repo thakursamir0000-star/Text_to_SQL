@@ -14,6 +14,11 @@ READ_ONLY = re.compile(r"^\s*(SELECT|WITH)\b", re.IGNORECASE)
 ORDER_BY = re.compile(r"\bORDER\s+BY\b", re.IGNORECASE)
 
 
+def normalize_sql(sql: str) -> str:
+    """Normalize superficial formatting for a transparent exact-match metric."""
+    return " ".join(sql.strip().rstrip(";").lower().split())
+
+
 @dataclass
 class QueryResult:
     ok: bool
@@ -41,6 +46,9 @@ def execute_read_only(
     uri = Path(database).resolve().as_uri() + "?mode=ro&immutable=1"
     try:
         with sqlite3.connect(uri, uri=True, timeout=timeout_seconds) as connection:
+            # Spider's wta_1 database contains a legacy text value with malformed
+            # UTF-8. Decode it deterministically instead of failing the whole run.
+            connection.text_factory = lambda value: value.decode("utf-8", errors="replace")
             connection.execute("PRAGMA query_only = ON")
             connection.set_progress_handler(lambda: int(time.perf_counter() > deadline), 1000)
             rows = connection.execute(sql).fetchall()
@@ -65,6 +73,7 @@ def score_prediction(
     correct = predicted.ok and reference.ok and rows_equal(predicted.rows, reference.rows, ordered)
     return {
         "correct": correct,
+        "exact_match": normalize_sql(predicted_sql) == normalize_sql(reference_sql),
         "valid_sql": predicted.ok,
         "ordered": ordered,
         "predicted": asdict(predicted),
@@ -113,6 +122,7 @@ def summarize(records: Iterable[dict], bootstrap_samples: int = 10_000) -> dict:
         "count": len(items),
         "execution_accuracy": sum(outcomes) / len(outcomes),
         "execution_accuracy_ci95": [low, high],
+        "exact_match_accuracy": sum(bool(row.get("exact_match")) for row in items) / len(items),
         "valid_sql_rate": sum(bool(row["valid_sql"]) for row in items) / len(items),
         "by_difficulty": {
             key: {"count": len(values), "accuracy": sum(values) / len(values)}

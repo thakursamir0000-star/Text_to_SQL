@@ -4,6 +4,7 @@ from t2sql.evaluate import (
     bootstrap_accuracy_ci,
     execute_read_only,
     mcnemar_exact,
+    normalize_sql,
     rows_equal,
     score_prediction,
 )
@@ -48,6 +49,21 @@ def test_invalid_sql_is_reported(tmp_path):
     assert result.error
 
 
+def test_malformed_utf8_is_decoded_deterministically(tmp_path):
+    database = tmp_path / "legacy.sqlite"
+    connection = sqlite3.connect(database)
+    connection.execute("CREATE TABLE names(value TEXT)")
+    connection.execute("INSERT INTO names VALUES (CAST(X'626164FF6E616D65' AS TEXT))")
+    connection.commit()
+    connection.close()
+
+    result = execute_read_only(database, "SELECT value FROM names")
+    assert result.ok is True
+    assert result.rows == [("bad\ufffdname",)]
+    score = score_prediction(database, "SELECT value FROM names", "SELECT value FROM names")
+    assert score["correct"] is True
+
+
 def test_statistics_are_bounded_and_paired():
     low, high = bootstrap_accuracy_ci([True, True, False, False], samples=1000, seed=1)
     assert 0 <= low <= high <= 1
@@ -55,3 +71,8 @@ def test_statistics_are_bounded_and_paired():
     assert result["a_only"] == 1
     assert result["b_only"] == 1
     assert result["p_value"] == 1.0
+
+
+def test_sql_exact_match_normalization():
+    assert normalize_sql(" SELECT  *  FROM T; ") == normalize_sql("select * from t")
+    assert normalize_sql("SELECT a FROM t") != normalize_sql("SELECT b FROM t")

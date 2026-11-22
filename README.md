@@ -11,7 +11,41 @@ The experiment is deliberately falsifiable. Its four targets were committed befo
 | H3: local serving is useful | $0 API cost and measured usable laptop CPU speed |
 | H4: 4-bit survives | Q4_K_M loses no more than 3 points against the merged model |
 
-There are no invented benchmark results in this repository. The `results/` directory contains the fixed hypotheses; summaries appear only after real runs.
+All numbers below come from the saved Kaggle runs. Raw per-question predictions and model weights remain outside Git; the small summaries are committed under `results/`.
+
+## Lightweight portfolio experiment
+
+The first working release uses a fixed, database-safe subset: 2,500 training examples, 200 validation examples, and 200 Spider-dev test examples. It trains for one epoch at a 1,024-token maximum length and compares only the untuned and fine-tuned Qwen models. GPT-OSS baselines and GGUF quantization remain optional extensions after the core result is complete.
+
+Create the subset after preparing the full Spider split:
+
+```powershell
+python scripts/make_portfolio_split.py `
+  --source D:/text-to-sql/data/processed `
+  --output D:/text-to-sql/data/processed_portfolio
+```
+
+For Kaggle, upload `project.zip` and `data.zip` as a private dataset, enable one T4 GPU, open `notebooks/train_kaggle.ipynb`, and run it in order. It performs a 10-step smoke test, the fixed baseline, one-epoch QLoRA training, fine-tuned evaluation, paired comparison, and artifact packaging. Interrupted evaluations preserve an `.partial` file and can continue with `--resume`.
+
+## Results
+
+Both models answered the same fixed 200 Spider-dev questions using greedy decoding and the same 2,400-character schema budget.
+
+| Metric | Untuned Qwen | Fine-tuned Qwen | Change |
+|---|---:|---:|---:|
+| Execution accuracy | 50.5% | **53.0%** | **+2.5 points** |
+| Bootstrap 95% CI | 43.5–57.5% | 46.0–60.0% | — |
+| Normalized string exact match | 20.5% | **30.0%** | **+9.5 points** |
+| Valid SQL | **75.5%** | 71.5% | −4.0 points |
+| Mean generation latency | **0.97 s** | 1.95 s | +0.98 s |
+
+The paired comparison had 16 fine-tuned-only wins and 11 baseline-only wins across 27 discordant examples. The exact two-sided McNemar p-value was **0.442**, so the execution-accuracy increase is not statistically significant at 0.05. The honest conclusion is that one-epoch QLoRA improved normalized SQL string agreement but did not establish a reliable execution-accuracy gain; it also reduced valid-SQL rate and increased latency.
+
+Training used 2,500 examples for one epoch on a Kaggle T4. It completed 312 optimizer steps in **40 minutes 46 seconds**, with training loss **0.2086** and best observed validation loss **0.2252**. The LoRA adapter contains 18.46 million trainable parameters (1.18% of the 1.56B-parameter model) and is approximately 74 MB.
+
+These are portfolio-subset results, not official Spider leaderboard scores. “Exact match” here is the repository's transparent normalized-string metric, not Spider's structural exact-set-match metric. The built-in execution evaluator was sanity-checked reference-against-reference at 200/200, but final publication claims would still require the official Spider test-suite evaluator and the complete 1,034-question dev set.
+
+One implementation limitation is retained for reproducibility: training tokenized the raw shared prompt, while Hugging Face evaluation wrapped that prompt in Qwen's chat template. The saved result remains valid for this exact pipeline, but a future pre-registered run should apply the same chat template during training and inference. No post-test retraining was performed.
 
 ## What is implemented
 
@@ -19,13 +53,13 @@ There are no invented benchmark results in this repository. The `results/` direc
 - the same schema-with-three-rows prompt for every backend;
 - Hugging Face and OpenAI-compatible model adapters;
 - read-only SQLite execution, a five-second progress timeout, ordered/unordered result comparison, valid-SQL rate, bootstrap confidence intervals, and an exact paired McNemar test;
-- immutable raw run outputs and cost/latency/token logging;
-- a Colab QLoRA notebook with SQL-completion-only loss and Drive checkpoints;
+- resumable raw runs with incremental checkpoints and cost/latency/token logging;
+- a Kaggle QLoRA notebook with a smoke test, SQL-completion-only loss, checkpoint resume, baseline, training, evaluation, comparison, and artifact packaging;
 - Q4_K_M/Q8_0 export commands for llama.cpp;
 - a local Streamlit demo for bundled Spider databases or uploaded SQLite files;
 - unit tests, linting, and CI that need neither a GPU nor an API key.
 
-The repository can be tested immediately. Benchmark execution still requires the separately approved Spider download, model weights, Colab training, and any paid OpenRouter calls. Those large/external actions are intentionally not automatic.
+The lightweight baseline and fine-tuning experiment is complete. The broader GPT-OSS comparison, official full-set evaluation, GGUF conversion, and local CPU benchmark remain optional extensions.
 
 ## Quick start
 
@@ -50,6 +84,7 @@ Place Spider 1.0 under `D:/text-to-sql/data/spider`, with `train_spider.json`, `
 $env:T2SQL_DATA_DIR = "D:/text-to-sql/data"
 python scripts/prepare_data.py `
   --train-json "$env:T2SQL_DATA_DIR/spider/train_spider.json" `
+  --train-json "$env:T2SQL_DATA_DIR/spider/train_others.json" `
   --dev-json "$env:T2SQL_DATA_DIR/spider/dev.json" `
   --output "$env:T2SQL_DATA_DIR/processed"
 ```
@@ -102,7 +137,7 @@ python scripts/compare_runs.py results/raw/fine-tuned.jsonl results/raw/base.jso
 
 ## Fine-tune
 
-Open `notebooks/train_colab.ipynb` in a Colab GPU runtime. The notebook pins its training packages, uses the fixed seed/config, masks prompt tokens from the loss, evaluates only on the database-disjoint validation set, early-stops on validation loss, and saves the adapter to Drive. Do not load Spider dev in the notebook.
+Open `notebooks/train_kaggle.ipynb` in a Kaggle T4 runtime. The notebook pins compatible packages, uses the fixed seed/config, masks prompt tokens from the loss, reserves tokens for every SQL completion, evaluates only on the database-disjoint validation set, and saves resumable checkpoints plus the final adapter. Do not use the test subset for configuration choices.
 
 Evaluate the adapter with `--backend hf --adapter <adapter-path>` and the same remaining arguments as the untuned run.
 
@@ -115,6 +150,26 @@ python scripts/merge_adapter.py `
 ```
 
 ## Export and serve locally
+
+The completed portfolio release can serve the adapter directly without merging or quantizing it. Install the local serving dependencies, start the API in one PowerShell window, and then start Streamlit in another:
+
+```powershell
+python -m pip install -e ".[demo,serve]"
+python scripts/serve_hf.py `
+  --adapter D:/text-to-sql/models/qwen-1.5b-lora `
+  --port 8080
+```
+
+The first launch downloads the Qwen base weights. CPU inference is supported but slower than CUDA.
+
+```powershell
+$env:T2SQL_API_BASE = "http://127.0.0.1:8080/v1"
+$env:T2SQL_API_MODEL = "t2sql-lora"
+$env:T2SQL_SPIDER_DATABASES = "D:/text-to-sql/data/spider/database"
+streamlit run app/demo.py
+```
+
+GGUF remains an optional local-CPU optimization:
 
 After merging the adapter into a Hugging Face model directory, and after separately approving/installing llama.cpp:
 
@@ -140,7 +195,7 @@ streamlit run app/demo.py
 
 The UI accepts only generated `SELECT`/`WITH` statements, opens SQLite in immutable read-only mode, enables `query_only`, rejects multiple statements, and interrupts long-running queries.
 
-## Result protocol
+## Optional full research protocol
 
 Run each model on all 1,034 Spider dev questions once. Keep greedy decoding, 256 output tokens, prompt construction, schema trimming, sample-row count, and evaluator constant. Report execution accuracy with bootstrap 95% CI, valid SQL, difficulty buckets (when supplied by the official evaluator), mean latency, token counts, cost, provider, model revision, and hardware. Compare every model on paired item outcomes with exact McNemar tests. Re-run the full set for merged, Q8_0, and Q4_K_M variants.
 
