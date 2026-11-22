@@ -7,11 +7,7 @@ import random
 from pathlib import Path
 
 from t2sql.data import Example, read_jsonl, write_jsonl
-
-
-def example_id(example: Example) -> str:
-    payload = f"{example.db_id}\0{example.question}\0{example.query}".encode()
-    return hashlib.sha256(payload).hexdigest()[:16]
+from t2sql.portfolio import example_id
 
 
 def file_sha256(path: Path) -> str:
