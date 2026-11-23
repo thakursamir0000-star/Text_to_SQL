@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -19,6 +20,10 @@ class Generation:
 
 class Model(Protocol):
     def generate(self, prompt: str, max_new_tokens: int = 256) -> Generation: ...
+
+    def generate_messages(
+        self, messages: Sequence[dict[str, str]], max_new_tokens: int = 256
+    ) -> Generation: ...
 
 
 class OpenAICompatibleModel:
@@ -38,9 +43,16 @@ class OpenAICompatibleModel:
         self.timeout = timeout
 
     def generate(self, prompt: str, max_new_tokens: int = 256) -> Generation:
+        return self.generate_messages(
+            [{"role": "user", "content": prompt}], max_new_tokens=max_new_tokens
+        )
+
+    def generate_messages(
+        self, messages: Sequence[dict[str, str]], max_new_tokens: int = 256
+    ) -> Generation:
         payload: dict = {
             "model": self.model,
-            "messages": [{"role": "user", "content": prompt}],
+            "messages": list(messages),
             "temperature": 0,
             "max_tokens": max_new_tokens,
         }
@@ -73,12 +85,13 @@ class HuggingFaceModel:
         model_name_or_path: str,
         adapter_path: str | None = None,
         offload_folder: str | None = None,
+        revision: str | None = None,
     ) -> None:
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         self.torch = torch
-        self.tokenizer = AutoTokenizer.from_pretrained(model_name_or_path)
+        self.tokenizer = AutoTokenizer.from_pretrained(model_name_or_path, revision=revision)
         if torch.cuda.is_available():
             load_options: dict = {"device_map": "auto", "dtype": torch.float16}
             if offload_folder:
@@ -88,7 +101,9 @@ class HuggingFaceModel:
             # emulated float16 operations. Keep the explicit CPU map so PEFT
             # does not recalculate a disk-offload map.
             load_options = {"device_map": {"": "cpu"}, "dtype": torch.float32}
-        self.model = AutoModelForCausalLM.from_pretrained(model_name_or_path, **load_options)
+        self.model = AutoModelForCausalLM.from_pretrained(
+            model_name_or_path, revision=revision, **load_options
+        )
         if adapter_path:
             from peft import PeftModel
 
@@ -100,8 +115,16 @@ class HuggingFaceModel:
             )
 
     def generate(self, prompt: str, max_new_tokens: int = 256) -> Generation:
-        messages = [{"role": "user", "content": prompt}]
-        text = self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+        return self.generate_messages(
+            [{"role": "user", "content": prompt}], max_new_tokens=max_new_tokens
+        )
+
+    def generate_messages(
+        self, messages: Sequence[dict[str, str]], max_new_tokens: int = 256
+    ) -> Generation:
+        text = self.tokenizer.apply_chat_template(
+            list(messages), tokenize=False, add_generation_prompt=True
+        )
         inputs = self.tokenizer(text, return_tensors="pt").to(self.model.device)
         started = time.perf_counter()
         with self.torch.inference_mode():

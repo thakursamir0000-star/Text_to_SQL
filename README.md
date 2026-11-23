@@ -13,6 +13,14 @@ The experiment is deliberately falsifiable. Its four targets were committed befo
 
 All numbers below come from the saved Kaggle runs. Raw per-question predictions and model weights remain outside Git; the small summaries are committed under `results/`.
 
+## V2 pre-registration and status
+
+[`ROADMAP_V2.md`](ROADMAP_V2.md) freezes the run-2 protocol before any result is observed. The targets are: at least +10 execution-accuracy points with McNemar p < 0.05 (V1), improvement over run 1 (V2), valid-SQL recovery (V3), no more than a 3-point Q4 loss (V4), and sub-5-second median laptop CPU latency (V5). All five remain **pending** until the locked Kaggle and local benchmark artifacts exist; no v2 result is claimed in this README yet.
+
+The local v2 foundation now includes one canonical Qwen chat-message builder for training/evaluation/demo, prompt-prefix identity tests, the pinned official Spider test-suite evaluator, explicit failure labels, tolerant execution comparison, resumable per-example evaluation, reproducibility hashes, a 5,000-example database-stratified split option, a 50-step smoke test, two-epoch training configuration, merge-equivalence checking, and a polished read-only demo.
+
+Run 2 is prepared in [`notebooks/train_kaggle_v2.ipynb`](notebooks/train_kaggle_v2.ipynb). It requires the private Spider test questions, gold SQL, `test_database`, `test_tables.json`, and the run-1 adapter. The notebook refuses to overwrite completed model result files, preserving the score-once test policy.
+
 ## Lightweight portfolio experiment
 
 The first working release uses a fixed, database-safe subset: 2,500 training examples, 200 validation examples, and 200 Spider-dev test examples. It trains for one epoch at a 1,024-token maximum length and compares only the untuned and fine-tuned Qwen models. GPT-OSS baselines and GGUF quantization remain optional extensions after the core result is complete.
@@ -56,13 +64,15 @@ The Streamlit demo selects a Spider SQLite database, generates schema-aware SQL 
 ## What is implemented
 
 - deterministic Spider loading and a seeded 5% validation split by database;
-- the same schema-with-three-rows prompt for every backend;
+- one canonical v2 chat-message format shared by training, evaluation, and the demo;
 - Hugging Face and OpenAI-compatible model adapters;
 - read-only SQLite execution, a five-second progress timeout, ordered/unordered result comparison, valid-SQL rate, bootstrap confidence intervals, and an exact paired McNemar test;
 - resumable raw runs with incremental checkpoints and cost/latency/token logging;
 - a Kaggle QLoRA notebook with a smoke test, SQL-completion-only loss, checkpoint resume, baseline, training, evaluation, comparison, and artifact packaging;
 - Q4_K_M/Q8_0 export commands for llama.cpp;
 - a local Streamlit demo for bundled Spider databases or uploaded SQLite files;
+- the pinned official Spider exact-set evaluator and difficulty labels;
+- explicit syntax/schema/timeout/empty/wrong-result failure categories;
 - unit tests, linting, and CI that need neither a GPU nor an API key.
 
 The lightweight baseline and fine-tuning experiment is complete. The broader GPT-OSS comparison, official full-set evaluation, GGUF conversion, and local CPU benchmark remain optional extensions.

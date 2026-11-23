@@ -7,7 +7,7 @@ import random
 from pathlib import Path
 
 from t2sql.data import Example, read_jsonl, write_jsonl
-from t2sql.portfolio import example_id
+from t2sql.portfolio import example_id, select_database_stratified
 
 
 def file_sha256(path: Path) -> str:
@@ -47,13 +47,15 @@ def main() -> None:
     parser.add_argument("--validation-count", type=int, default=200)
     parser.add_argument("--test-count", type=int, default=200)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--stratified-train", action="store_true")
     args = parser.parse_args()
 
     source_paths = {
         split: args.source / f"{split}.jsonl" for split in ("train", "validation", "test")
     }
     source = {split: read_jsonl(path) for split, path in source_paths.items()}
-    train, train_indices = select_fixed(source["train"], args.train_count, args.seed)
+    train_selector = select_database_stratified if args.stratified_train else select_fixed
+    train, train_indices = train_selector(source["train"], args.train_count, args.seed)
     validation, validation_indices = select_fixed(
         source["validation"], args.validation_count, args.seed + 1
     )
@@ -73,6 +75,7 @@ def main() -> None:
     manifest = {
         "purpose": "fixed lightweight portfolio experiment",
         "seed": args.seed,
+        "stratified_train": args.stratified_train,
         "counts": {split: len(rows) for split, rows in selected.items()},
         "source_sha256": {
             split: file_sha256(path) for split, path in source_paths.items()

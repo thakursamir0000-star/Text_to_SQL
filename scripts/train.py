@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import random
 from pathlib import Path
@@ -8,7 +9,8 @@ from pathlib import Path
 import yaml
 
 from t2sql.data import read_jsonl
-from t2sql.prompts import make_prompt
+from t2sql.prompts import render_training_text
+from t2sql.repro import file_sha256, runtime_metadata
 from t2sql.schema import schema_from_database, trim_schema
 
 
@@ -43,6 +45,12 @@ def main() -> None:
     np.random.seed(seed)
     torch.manual_seed(seed)
 
+    tokenizer = AutoTokenizer.from_pretrained(
+        config["model_name"], revision=config.get("model_revision")
+    )
+    tokenizer.pad_token = tokenizer.eos_token
+    tokenizer.padding_side = "right"
+
     def formatted_rows(path: Path, limit: int | None = None) -> list[dict[str, str]]:
         examples = read_jsonl(path)
         if limit is not None:
@@ -53,16 +61,17 @@ def main() -> None:
             schema = trim_schema(
                 schema_from_database(database, 3), int(config["max_schema_chars"])
             )
-            rows.append(
-                {
-                    "prompt": make_prompt(schema, example.question),
-                    "completion": example.query,
-                }
-            )
+            prefix, full = render_training_text(tokenizer, schema, example.question, example.query)
+            rows.append({"prompt": prefix, "completion": full[len(prefix) :]})
         return rows
 
-    train_rows = formatted_rows(args.train, 64 if args.smoke_test else None)
-    validation_rows = formatted_rows(args.validation, 16 if args.smoke_test else None)
+    train_rows = formatted_rows(
+        args.train, int(config.get("smoke_train_examples", 128)) if args.smoke_test else None
+    )
+    validation_rows = formatted_rows(
+        args.validation,
+        int(config.get("smoke_validation_examples", 32)) if args.smoke_test else None,
+    )
     train_dataset = Dataset.from_list(train_rows)
     validation_dataset = Dataset.from_list(validation_rows)
 
@@ -73,11 +82,11 @@ def main() -> None:
         bnb_4bit_use_double_quant=True,
         bnb_4bit_compute_dtype=compute_dtype,
     )
-    tokenizer = AutoTokenizer.from_pretrained(config["model_name"])
-    tokenizer.pad_token = tokenizer.eos_token
-    tokenizer.padding_side = "right"
     model = AutoModelForCausalLM.from_pretrained(
-        config["model_name"], quantization_config=quantization, device_map="auto"
+        config["model_name"],
+        revision=config.get("model_revision"),
+        quantization_config=quantization,
+        device_map="auto",
     )
     model = prepare_model_for_kbit_training(
         model, use_gradient_checkpointing=bool(config.get("gradient_checkpointing", True))
@@ -101,7 +110,7 @@ def main() -> None:
             inputs: list[dict] = []
             labels: list[list[int]] = []
             for item in features:
-                prompt_ids = tokenizer(item["prompt"], add_special_tokens=True)["input_ids"]
+                prompt_ids = tokenizer(item["prompt"], add_special_tokens=False)["input_ids"]
                 completion_ids = tokenizer(
                     item["completion"] + tokenizer.eos_token, add_special_tokens=False
                 )["input_ids"]
@@ -134,8 +143,10 @@ def main() -> None:
     training_args = TrainingArguments(
         output_dir=str(output),
         num_train_epochs=float(config["epochs"]),
-        max_steps=10 if args.smoke_test else -1,
+        max_steps=int(config.get("smoke_steps", 50)) if args.smoke_test else -1,
         learning_rate=float(config["learning_rate"]),
+        weight_decay=float(config.get("weight_decay", 0.0)),
+        warmup_ratio=float(config.get("warmup_ratio", 0.0)),
         lr_scheduler_type=config["lr_scheduler_type"],
         per_device_train_batch_size=int(config["per_device_train_batch_size"]),
         per_device_eval_batch_size=1,
@@ -166,9 +177,36 @@ def main() -> None:
     result = trainer.train(resume_from_checkpoint=checkpoint)
     trainer.save_model(str(output))
     tokenizer.save_pretrained(str(output))
-    (output / "training_summary.json").write_text(
-        json.dumps(result.metrics, indent=2) + "\n", encoding="utf-8"
+    history = trainer.state.log_history
+    if history:
+        fieldnames = sorted({key for row in history for key in row})
+        with (output / "training_curve.csv").open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerows(history)
+    reproducibility = runtime_metadata(
+        seed=seed,
+        model_revision=config.get("model_revision"),
+        config=config,
+        data_files={"train": args.train, "validation": args.validation},
     )
+    (output / "training_summary.json").write_text(
+        json.dumps({"metrics": result.metrics, "reproducibility": reproducibility}, indent=2)
+        + "\n",
+        encoding="utf-8",
+    )
+    weights = next(
+        (
+            path
+            for name in ("adapter_model.safetensors", "adapter_model.bin")
+            if (path := output / name).exists()
+        ),
+        None,
+    )
+    if weights:
+        (output / "adapter.sha256").write_text(
+            f"{file_sha256(weights)}  {weights.name}\n", encoding="utf-8"
+        )
 
 
 if __name__ == "__main__":

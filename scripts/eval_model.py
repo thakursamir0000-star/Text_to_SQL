@@ -11,13 +11,15 @@ from t2sql.data import read_jsonl
 from t2sql.evaluate import score_prediction, summarize
 from t2sql.extract import extract_sql
 from t2sql.models import HuggingFaceModel, OpenAICompatibleModel
-from t2sql.prompts import make_prompt
+from t2sql.prompts import build_messages
+from t2sql.repro import runtime_metadata
 from t2sql.schema import schema_from_database, trim_schema
+from t2sql.spider_official import official_exact_match
 
 
 def build_model(args: argparse.Namespace):
     if args.backend == "hf":
-        return HuggingFaceModel(args.model, args.adapter)
+        return HuggingFaceModel(args.model, args.adapter, revision=args.model_revision)
     return OpenAICompatibleModel(
         model=args.model,
         base_url=args.base_url,
@@ -33,6 +35,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--backend", choices=["hf", "api"], required=True)
     parser.add_argument("--model", required=True)
+    parser.add_argument("--model-revision")
     parser.add_argument("--adapter")
     parser.add_argument("--base-url", default="http://127.0.0.1:8080/v1")
     parser.add_argument("--api-key-env", default="OPENROUTER_API_KEY")
@@ -41,6 +44,13 @@ def main() -> None:
     parser.add_argument("--timeout-seconds", type=float, default=5.0)
     parser.add_argument("--max-schema-chars", type=int, default=12000)
     parser.add_argument("--sample-rows", type=int, default=3)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--official-tables-json", type=Path)
+    parser.add_argument(
+        "--official-vendor-directory",
+        type=Path,
+        default=Path("vendor/spider_test_suite"),
+    )
     parser.add_argument(
         "--resume",
         action="store_true",
@@ -84,22 +94,36 @@ def main() -> None:
             schema = trim_schema(
                 schema_from_database(database, args.sample_rows), args.max_schema_chars
             )
-            prompt = make_prompt(schema, example.question)
-            generation = model.generate(prompt, args.max_new_tokens)
+            messages = build_messages(schema, example.question)
+            generation = model.generate_messages(messages, args.max_new_tokens)
             predicted_sql = extract_sql(generation.text)
             score = score_prediction(
                 database, predicted_sql, example.query, args.timeout_seconds
             )
+            official = None
+            if args.official_tables_json:
+                official = official_exact_match(
+                    predicted_sql=predicted_sql,
+                    reference_sql=example.query,
+                    db_id=example.db_id,
+                    database_root=args.databases,
+                    tables_json=args.official_tables_json,
+                    vendor_directory=args.official_vendor_directory,
+                )
             record = {
                 "index": index,
                 "db_id": example.db_id,
                 "question": example.question,
                 "reference_sql": example.query,
                 "predicted_sql": predicted_sql,
-                "difficulty": example.difficulty,
+                "difficulty": official["difficulty"] if official else example.difficulty,
                 "correct": score["correct"],
                 "exact_match": score["exact_match"],
                 "valid_sql": score["valid_sql"],
+                "failure_type": score["failure_type"],
+                "official_exact_match": (
+                    official["official_exact_match"] if official else None
+                ),
                 "latency_seconds": generation.latency_seconds,
                 "prompt_tokens": generation.prompt_tokens,
                 "completion_tokens": generation.completion_tokens,
@@ -112,12 +136,26 @@ def main() -> None:
 
     partial_output.replace(args.output)
     summary = summarize(records)
+    official_rows = [row for row in records if row.get("official_exact_match") is not None]
+    if official_rows:
+        summary["official_exact_match_accuracy"] = sum(
+            bool(row["official_exact_match"]) for row in official_rows
+        ) / len(official_rows)
     summary.update(
         {
             "model": args.model,
             "backend": args.backend,
             "total_cost_usd": sum(row["cost_usd"] or 0 for row in records),
             "mean_latency_seconds": sum(row["latency_seconds"] for row in records) / len(records),
+            "reproducibility": runtime_metadata(
+                seed=args.seed,
+                model_revision=args.model_revision,
+                config={
+                    key: str(value) if isinstance(value, Path) else value
+                    for key, value in vars(args).items()
+                },
+                data_files={"examples": args.examples},
+            ),
         }
     )
     summary_path = args.output.with_suffix(".summary.json")

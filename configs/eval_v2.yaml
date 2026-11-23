@@ -1,0 +1,20 @@
+protocol: spider-v2-preregistered
+seed: 42
+max_new_tokens: 256
+temperature: 0.0
+timeout_seconds: 5.0
+bootstrap_samples: 10000
+max_schema_chars: 2400
+sample_rows_per_table: 3
+test_policy: score_each_model_once
+models:
+  base: Qwen/Qwen2.5-Coder-1.5B-Instruct
+  run_1_adapter: qwen-1.5b-lora-run1
+  run_2_adapter: qwen-1.5b-lora-v2
+  optional_reference: openai/gpt-oss-120b
+targets:
+  V1: run_2_minus_base_execution_accuracy_at_least_0.10_and_mcnemar_p_below_0.05
+  V2: run_2_beats_run_1_on_same_questions
+  V3: run_2_valid_sql_rate_at_least_base
+  V4: q4_execution_accuracy_loss_at_most_0.03
+  V5: laptop_cpu_demo_latency_below_5_seconds

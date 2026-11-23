@@ -2,6 +2,7 @@ import sqlite3
 
 from t2sql.evaluate import (
     bootstrap_accuracy_ci,
+    classify_failure,
     execute_read_only,
     mcnemar_exact,
     normalize_sql,
@@ -33,6 +34,7 @@ def test_unordered_comparison_is_a_multiset():
     assert rows_equal([(1,), (2,)], [(2,), (1,)], ordered=False)
     assert not rows_equal([(1,), (1,)], [(1,)], ordered=False)
     assert not rows_equal([(1,), (2,)], [(2,), (1,)], ordered=True)
+    assert rows_equal([(1.0000001,)], [(1.0000002,)], ordered=True)
 
 
 def test_database_is_read_only_and_rejects_multiple_statements(tmp_path):
@@ -47,6 +49,24 @@ def test_invalid_sql_is_reported(tmp_path):
     result = execute_read_only(make_database(tmp_path), "SELECT missing FROM items")
     assert result.ok is False
     assert result.error
+
+
+def test_query_result_has_real_column_names_and_plan(tmp_path):
+    result = execute_read_only(make_database(tmp_path), "SELECT count(*) AS item_count FROM items")
+    assert result.ok is True
+    assert result.columns == ["item_count"]
+    assert result.query_plan
+
+
+def test_failure_types_are_explicit(tmp_path):
+    database = make_database(tmp_path)
+    unknown = execute_read_only(database, "SELECT * FROM missing")
+    syntax = execute_read_only(database, "SELECT FROM items")
+    valid = execute_read_only(database, "SELECT name FROM items")
+    assert classify_failure("", unknown, False) == "empty_output"
+    assert classify_failure("SELECT * FROM missing", unknown, False) == "unknown_table"
+    assert classify_failure("SELECT FROM items", syntax, False) == "syntax_error"
+    assert classify_failure("SELECT name FROM items", valid, False) == "wrong_result"
 
 
 def test_malformed_utf8_is_decoded_deterministically(tmp_path):

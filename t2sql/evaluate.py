@@ -25,6 +25,8 @@ class QueryResult:
     rows: list[tuple]
     latency_seconds: float
     error: str | None = None
+    columns: list[str] | None = None
+    query_plan: list[tuple] | None = None
 
 
 def _normalize(value: object) -> object:
@@ -51,17 +53,64 @@ def execute_read_only(
             connection.text_factory = lambda value: value.decode("utf-8", errors="replace")
             connection.execute("PRAGMA query_only = ON")
             connection.set_progress_handler(lambda: int(time.perf_counter() > deadline), 1000)
-            rows = connection.execute(sql).fetchall()
+            query_plan = connection.execute("EXPLAIN QUERY PLAN " + sql).fetchall()
+            cursor = connection.execute(sql)
+            rows = cursor.fetchall()
+            columns = [description[0] for description in cursor.description or []]
         normalized = [tuple(_normalize(value) for value in row) for row in rows]
-        return QueryResult(True, normalized, time.perf_counter() - started)
+        return QueryResult(
+            True,
+            normalized,
+            time.perf_counter() - started,
+            columns=columns,
+            query_plan=query_plan,
+        )
     except sqlite3.Error as exc:
         return QueryResult(False, [], time.perf_counter() - started, str(exc))
 
 
+def _values_equal(left: object, right: object, tolerance: float = 1e-6) -> bool:
+    if isinstance(left, (int, float)) and isinstance(right, (int, float)):
+        return math.isclose(float(left), float(right), rel_tol=tolerance, abs_tol=tolerance)
+    return left == right
+
+
+def _rows_equal(left: Sequence[object], right: Sequence[object]) -> bool:
+    return len(left) == len(right) and all(_values_equal(a, b) for a, b in zip(left, right))
+
+
 def rows_equal(predicted: Sequence[tuple], reference: Sequence[tuple], ordered: bool) -> bool:
+    if len(predicted) != len(reference):
+        return False
     if ordered:
-        return list(predicted) == list(reference)
-    return Counter(tuple(row) for row in predicted) == Counter(tuple(row) for row in reference)
+        return all(_rows_equal(left, right) for left, right in zip(predicted, reference))
+    remaining = list(reference)
+    for predicted_row in predicted:
+        match = next(
+            (index for index, reference_row in enumerate(remaining) if _rows_equal(predicted_row, reference_row)),
+            None,
+        )
+        if match is None:
+            return False
+        remaining.pop(match)
+    return not remaining
+
+
+def classify_failure(predicted_sql: str, predicted: QueryResult, correct: bool) -> str | None:
+    if correct:
+        return None
+    if not predicted_sql.strip():
+        return "empty_output"
+    if predicted.ok:
+        return "wrong_result"
+    error = (predicted.error or "").lower()
+    if "interrupted" in error or "timeout" in error:
+        return "timeout"
+    if "no such table" in error:
+        return "unknown_table"
+    if "no such column" in error or "ambiguous column" in error:
+        return "unknown_column"
+    return "syntax_error"
 
 
 def score_prediction(
@@ -76,6 +125,7 @@ def score_prediction(
         "exact_match": normalize_sql(predicted_sql) == normalize_sql(reference_sql),
         "valid_sql": predicted.ok,
         "ordered": ordered,
+        "failure_type": classify_failure(predicted_sql, predicted, correct),
         "predicted": asdict(predicted),
         "reference": asdict(reference),
     }
@@ -124,6 +174,9 @@ def summarize(records: Iterable[dict], bootstrap_samples: int = 10_000) -> dict:
         "execution_accuracy_ci95": [low, high],
         "exact_match_accuracy": sum(bool(row.get("exact_match")) for row in items) / len(items),
         "valid_sql_rate": sum(bool(row["valid_sql"]) for row in items) / len(items),
+        "failure_types": dict(
+            sorted(Counter(row.get("failure_type") for row in items if row.get("failure_type")).items())
+        ),
         "by_difficulty": {
             key: {"count": len(values), "accuracy": sum(values) / len(values)}
             for key, values in sorted(by_difficulty.items())
