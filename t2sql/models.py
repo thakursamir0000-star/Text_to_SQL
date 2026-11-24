@@ -93,14 +93,14 @@ class HuggingFaceModel:
         self.torch = torch
         self.tokenizer = AutoTokenizer.from_pretrained(model_name_or_path, revision=revision)
         if torch.cuda.is_available():
-            load_options: dict = {"device_map": "auto", "dtype": torch.float16}
+            load_options: dict = {"device_map": "auto", "torch_dtype": torch.float16}
             if offload_folder:
                 load_options["offload_folder"] = offload_folder
         else:
             # AVX2 CPUs execute float32 matrix operations much faster than
             # emulated float16 operations. Keep the explicit CPU map so PEFT
             # does not recalculate a disk-offload map.
-            load_options = {"device_map": {"": "cpu"}, "dtype": torch.float32}
+            load_options = {"device_map": {"": "cpu"}, "torch_dtype": torch.float32}
         self.model = AutoModelForCausalLM.from_pretrained(
             model_name_or_path, revision=revision, **load_options
         )

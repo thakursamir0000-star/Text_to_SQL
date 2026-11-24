@@ -8,7 +8,7 @@ from pathlib import Path
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Create v2 training and difficulty charts")
-    parser.add_argument("--training-curve", type=Path, required=True)
+    parser.add_argument("--training-curve", type=Path)
     parser.add_argument(
         "--summary",
         action="append",
@@ -22,24 +22,25 @@ def main() -> None:
     import matplotlib.pyplot as plt
 
     args.output_directory.mkdir(parents=True, exist_ok=True)
-    with args.training_curve.open(encoding="utf-8") as handle:
-        history = list(csv.DictReader(handle))
-    train = [(float(row["step"]), float(row["loss"])) for row in history if row.get("loss")]
-    validation = [
-        (float(row["step"]), float(row["eval_loss"]))
-        for row in history
-        if row.get("eval_loss")
-    ]
-    figure, axis = plt.subplots(figsize=(7, 4))
-    if train:
-        axis.plot(*zip(*train), label="training loss")
-    if validation:
-        axis.plot(*zip(*validation), marker="o", label="validation loss")
-    axis.set(xlabel="optimizer step", ylabel="loss", title="Run 2 learning curve")
-    axis.legend()
-    figure.tight_layout()
-    figure.savefig(args.output_directory / "training_curve.png", dpi=180)
-    plt.close(figure)
+    if args.training_curve:
+        with args.training_curve.open(encoding="utf-8") as handle:
+            history = list(csv.DictReader(handle))
+        train = [(float(row["step"]), float(row["loss"])) for row in history if row.get("loss")]
+        validation = [
+            (float(row["step"]), float(row["eval_loss"]))
+            for row in history
+            if row.get("eval_loss")
+        ]
+        figure, axis = plt.subplots(figsize=(7, 4))
+        if train:
+            axis.plot(*zip(*train), label="training loss")
+        if validation:
+            axis.plot(*zip(*validation), marker="o", label="validation loss")
+        axis.set(xlabel="optimizer step", ylabel="loss", title="Run 2 learning curve")
+        axis.legend()
+        figure.tight_layout()
+        figure.savefig(args.output_directory / "training_curve.png", dpi=180)
+        plt.close(figure)
 
     summaries = [(label, json.loads(Path(path).read_text(encoding="utf-8"))) for label, path in args.summary]
     difficulties = ["easy", "medium", "hard", "extra"]

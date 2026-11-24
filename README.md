@@ -1,6 +1,6 @@
 # Text-to-SQL: fine-tune a small model, prove whether it pays off, serve it
 
-This repository turns English questions into SQLite, evaluates the answers by executing them, fine-tunes Qwen2.5-Coder-1.5B-Instruct with QLoRA, exports quantized GGUF models, and serves one through a small Streamlit app.
+This repository turns English questions into SQLite, evaluates answers by executing them, fine-tunes Qwen2.5-Coder-1.5B-Instruct with LoRA, prepares quantized GGUF export, and serves the model through a small Streamlit app.
 
 The experiment is deliberately falsifiable. Its four targets were committed before results:
 
@@ -15,11 +15,29 @@ All numbers below come from the saved Kaggle runs. Raw per-question predictions 
 
 ## V2 pre-registration and status
 
-[`ROADMAP_V2.md`](ROADMAP_V2.md) freezes the run-2 protocol before any result is observed. The targets are: at least +10 execution-accuracy points with McNemar p < 0.05 (V1), improvement over run 1 (V2), valid-SQL recovery (V3), no more than a 3-point Q4 loss (V4), and sub-5-second median laptop CPU latency (V5). All five remain **pending** until the locked Kaggle and local benchmark artifacts exist; no v2 result is claimed in this README yet.
+[`ROADMAP_V2.md`](ROADMAP_V2.md) froze the run-2 protocol before results were observed. All three models were scored on the same locked 2,147-example Spider test split with greedy decoding and the official test-suite exact-set evaluator. Raw rows, summaries, paired tests, and the generated target report are under `results/v2/`.
+
+| Model | Execution accuracy (95% CI) | Official exact set | Valid SQL | Mean T4 latency |
+|---|---:|---:|---:|---:|
+| Base Qwen | 53.05% (50.95–55.15%) | 37.45% | 77.41% | 1.42 s |
+| Run 1 | 56.73% (54.63–58.78%) | 51.42% | 77.55% | 2.49 s |
+| Run 2 | **58.78%** (56.68–60.83%) | **53.14%** | **78.20%** | 2.68 s |
+
+| Target | Result | Status |
+|---|---|---|
+| V1: Run 2 ≥ base +10 points and p < 0.05 | +5.73 points; McNemar p = 6.10×10⁻¹⁰ | **Missed** |
+| V2: Run 2 beats Run 1 | +2.05 points; McNemar p = 0.0151 | **Met** |
+| V3: Run 2 valid SQL ≥ base | 78.20% vs 77.41% | **Met** |
+| V4: Q4 loses ≤3 points | GGUF evaluation not run | **Pending** |
+| V5: laptop median latency <5 s | laptop benchmark not run | **Pending** |
+
+Run 2 produced a statistically reliable improvement, but the pre-registered +10-point effect-size target was not met and is reported as a miss. The largest difficulty gain over base was on extra-hard questions: 43.98% versus 32.77% (+11.20 points).
+
+![Base, Run 1, and Run 2 execution accuracy by Spider difficulty](results/v2/accuracy_by_difficulty.png)
 
 The local v2 foundation now includes one canonical Qwen chat-message builder for training/evaluation/demo, prompt-prefix identity tests, the pinned official Spider test-suite evaluator, explicit failure labels, tolerant execution comparison, resumable per-example evaluation, reproducibility hashes, a 5,000-example database-stratified split option, a 50-step smoke test, two-epoch training configuration, merge-equivalence checking, and a polished read-only demo.
 
-Run 2 is prepared in [`notebooks/train_kaggle_v2.ipynb`](notebooks/train_kaggle_v2.ipynb). It requires the private Spider test questions, gold SQL, `test_database`, `test_tables.json`, and the run-1 adapter. The notebook refuses to overwrite completed model result files, preserving the score-once test policy.
+Run 2 was trained on Kaggle with 5,000 examples, seed 42, identical train/inference chat templates, LoRA rank 16, and early stopping. It stopped at step 1,000 (epoch 1.6); the best checkpoint was step 400 with validation loss 0.1949. The evaluation files share data hash `43006965…9472da2` and report a Tesla T4, CUDA 13.0, Transformers 4.46.3, and PEFT 0.13.2.
 
 ## Lightweight portfolio experiment
 
@@ -51,7 +69,7 @@ The paired comparison had 16 fine-tuned-only wins and 11 baseline-only wins acro
 
 Training used 2,500 examples for one epoch on a Kaggle T4. It completed 312 optimizer steps in **40 minutes 46 seconds**, with training loss **0.2086** and best observed validation loss **0.2252**. The LoRA adapter contains 18.46 million trainable parameters (1.18% of the 1.56B-parameter model) and is approximately 74 MB.
 
-These are portfolio-subset results, not official Spider leaderboard scores. “Exact match” here is the repository's transparent normalized-string metric, not Spider's structural exact-set-match metric. The built-in execution evaluator was sanity-checked reference-against-reference at 200/200, but final publication claims would still require the official Spider test-suite evaluator and the complete 1,034-question dev set.
+These are the original portfolio-subset results, not official Spider leaderboard scores. “Exact match” here is the repository's transparent normalized-string metric, not Spider's structural exact-set-match metric. The later V2 section above supersedes this limitation with the pinned official test-suite evaluator and a locked 2,147-example split.
 
 One implementation limitation is retained for reproducibility: training tokenized the raw shared prompt, while Hugging Face evaluation wrapped that prompt in Qwen's chat template. The saved result remains valid for this exact pipeline, but a future pre-registered run should apply the same chat template during training and inference. No post-test retraining was performed.
 
@@ -75,7 +93,7 @@ The Streamlit demo selects a Spider SQLite database, generates schema-aware SQL 
 - explicit syntax/schema/timeout/empty/wrong-result failure categories;
 - unit tests, linting, and CI that need neither a GPU nor an API key.
 
-The lightweight baseline and fine-tuning experiment is complete. The broader GPT-OSS comparison, official full-set evaluation, GGUF conversion, and local CPU benchmark remain optional extensions.
+The training and locked full-set evaluation are complete. GGUF conversion, Q4 evaluation, and the laptop CPU benchmark remain before V4 and V5 can be resolved; the optional GPT-OSS reference is not required for V1–V5.
 
 ## Quick start
 

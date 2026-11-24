@@ -1,0 +1,32 @@
+{
+  "accuracies": {
+    "base": 0.5305076851420587,
+    "run1": 0.5673032137866791,
+    "run2": 0.5877969259431766
+  },
+  "targets": {
+    "V1": {
+      "status": "missed",
+      "delta": 0.05728924080111786,
+      "mcnemar_p": 6.10447957814101e-10
+    },
+    "V2": {
+      "status": "met",
+      "delta": 0.020493712156497423,
+      "mcnemar_p": 0.015107216595802997
+    },
+    "V3": {
+      "status": "met",
+      "base_valid_sql_rate": 0.7741034000931533,
+      "run2_valid_sql_rate": 0.7820214252445272
+    },
+    "V4": {
+      "status": "pending",
+      "accuracy_loss": null
+    },
+    "V5": {
+      "status": "pending",
+      "median_latency_seconds": null
+    }
+  }
+}

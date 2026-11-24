@@ -11,9 +11,13 @@ checkpoints/
 *.gguf
 results/raw/
 results/*.jsonl
+results/**/*.jsonl
 wandb/
 .streamlit/secrets.toml
 work/
+notebooks/*.zip
+notebooks/download.txt
+notebooks/text_to_sql_v2_kaggle_clean.ipynb
 *.egg-info/
 serve_hf.*.log
 streamlit.*.log

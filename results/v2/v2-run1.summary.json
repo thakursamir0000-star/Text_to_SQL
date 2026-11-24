@@ -1,0 +1,63 @@
+{
+  "count": 2147,
+  "execution_accuracy": 0.5673032137866791,
+  "execution_accuracy_ci95": [
+    0.5463437354448067,
+    0.5877969259431766
+  ],
+  "exact_match_accuracy": 0.34187238006520726,
+  "valid_sql_rate": 0.7755006986492781,
+  "failure_types": {
+    "syntax_error": 9,
+    "unknown_column": 312,
+    "unknown_table": 161,
+    "wrong_result": 447
+  },
+  "by_difficulty": {
+    "easy": {
+      "count": 470,
+      "accuracy": 0.774468085106383
+    },
+    "extra": {
+      "count": 357,
+      "accuracy": 0.36134453781512604
+    },
+    "hard": {
+      "count": 463,
+      "accuracy": 0.48596112311015116
+    },
+    "medium": {
+      "count": 857,
+      "accuracy": 0.5834305717619603
+    }
+  },
+  "official_exact_match_accuracy": 0.5142058686539357,
+  "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+  "backend": "hf",
+  "total_cost_usd": 0,
+  "mean_latency_seconds": 2.4923546288551472,
+  "reproducibility": {
+    "seed": 42,
+    "model_revision": null,
+    "library_versions": {
+      "accelerate": "1.1.1",
+      "bitsandbytes": "not-installed",
+      "datasets": "4.8.5",
+      "peft": "0.13.2",
+      "torch": "2.11.0+cu130",
+      "transformers": "4.46.3"
+    },
+    "hardware": {
+      "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+      "machine": "x86_64",
+      "processor": "x86_64",
+      "cuda_available": true,
+      "cuda_version": "13.0",
+      "gpu": "Tesla T4"
+    },
+    "config_sha256": "63c49e800779b5929093eb061c7abcb82c4a69c18340df8990cf73f3a73bfe32",
+    "data_sha256": {
+      "examples": "43006965cb060523d248df23957580796dc2b35791fd31a9b23965f7d9472da2"
+    }
+  }
+}

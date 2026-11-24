@@ -76,22 +76,35 @@ def main() -> None:
     validation_dataset = Dataset.from_list(validation_rows)
 
     compute_dtype = torch.float16
-    quantization = BitsAndBytesConfig(
-        load_in_4bit=True,
-        bnb_4bit_quant_type="nf4",
-        bnb_4bit_use_double_quant=True,
-        bnb_4bit_compute_dtype=compute_dtype,
-    )
-    model = AutoModelForCausalLM.from_pretrained(
-        config["model_name"],
-        revision=config.get("model_revision"),
-        quantization_config=quantization,
-        device_map="auto",
-    )
-    model = prepare_model_for_kbit_training(
-        model, use_gradient_checkpointing=bool(config.get("gradient_checkpointing", True))
-    )
+    quantization_config = config.get("quantization", {})
+    load_in_4bit = bool(quantization_config.get("load_in_4bit", False))
+    model_kwargs = {
+        "revision": config.get("model_revision"),
+        "device_map": "auto",
+    }
+    if load_in_4bit:
+        model_kwargs["quantization_config"] = BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type=quantization_config.get("bnb_4bit_quant_type", "nf4"),
+            bnb_4bit_use_double_quant=bool(
+                quantization_config.get("bnb_4bit_use_double_quant", True)
+            ),
+            bnb_4bit_compute_dtype=compute_dtype,
+        )
+    else:
+        model_kwargs["torch_dtype"] = compute_dtype
+    model = AutoModelForCausalLM.from_pretrained(config["model_name"], **model_kwargs)
+    if load_in_4bit:
+        model = prepare_model_for_kbit_training(
+            model,
+            use_gradient_checkpointing=bool(config.get("gradient_checkpointing", True)),
+        )
     model.config.use_cache = False
+    if bool(config.get("gradient_checkpointing", True)):
+        # Full-precision LoRA freezes the embedding weights. Gradient
+        # checkpointing therefore needs the embedding outputs to require
+        # gradients, otherwise the checkpointed graph has no grad_fn.
+        model.enable_input_require_grads()
     lora = config["lora"]
     model = get_peft_model(
         model,
@@ -146,13 +159,20 @@ def main() -> None:
         max_steps=int(config.get("smoke_steps", 50)) if args.smoke_test else -1,
         learning_rate=float(config["learning_rate"]),
         weight_decay=float(config.get("weight_decay", 0.0)),
-        warmup_ratio=float(config.get("warmup_ratio", 0.0)),
+        # Newer Transformers releases removed warmup_ratio from the
+        # TrainingArguments constructor. For this frozen 5,000-example,
+        # two-epoch run, 38 optimizer steps is the registered 3% warmup.
+        warmup_steps=(
+            2
+            if args.smoke_test
+            else int(config.get("warmup_steps", 38))
+        ),
         lr_scheduler_type=config["lr_scheduler_type"],
         per_device_train_batch_size=int(config["per_device_train_batch_size"]),
         per_device_eval_batch_size=1,
         gradient_accumulation_steps=int(config["gradient_accumulation_steps"]),
         gradient_checkpointing=bool(config.get("gradient_checkpointing", True)),
-        evaluation_strategy="steps",
+        eval_strategy="steps",
         eval_steps=5 if args.smoke_test else int(config["eval_steps"]),
         save_steps=5 if args.smoke_test else int(config["save_steps"]),
         logging_steps=1 if args.smoke_test else int(config["logging_steps"]),
@@ -171,7 +191,11 @@ def main() -> None:
         eval_dataset=validation_dataset,
         args=training_args,
         data_collator=CompletionOnlyCollator(),
-        callbacks=[EarlyStoppingCallback(early_stopping_patience=3)],
+        callbacks=(
+            []
+            if args.smoke_test
+            else [EarlyStoppingCallback(early_stopping_patience=3)]
+        ),
     )
     checkpoint = get_last_checkpoint(str(output)) if args.resume else None
     result = trainer.train(resume_from_checkpoint=checkpoint)
