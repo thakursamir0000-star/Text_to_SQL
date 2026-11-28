@@ -2,6 +2,12 @@
 
 This repository turns English questions into SQLite, evaluates answers by executing them, fine-tunes Qwen2.5-Coder-1.5B-Instruct with LoRA, prepares quantized GGUF export, and serves the model through a small Streamlit app.
 
+## Demo
+
+[Watch the 63-second Text-to-SQL demo](https://drive.google.com/file/d/1rVy6YfydEdTmbPMgTa4ORpx5-NWa3sNc/view?usp=sharing)
+
+The demo runs the Q4_K_M model locally on a laptop CPU, generates SQL from a natural-language question, executes it read-only against SQLite, and displays the result and latency.
+
 The experiment is deliberately falsifiable. Its four targets were committed before results:
 
 | Hypothesis | Fixed target |
