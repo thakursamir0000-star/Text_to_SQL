@@ -78,7 +78,7 @@ One implementation limitation is retained for reproducibility: training tokenize
 
 ## Local demo
 
-The Streamlit demo selects a Spider SQLite database, generates schema-aware SQL with the local LoRA model, executes it read-only, and displays the result with model and SQL latency. This verified `college_2` example generated a valid grouped student count in 25.17 seconds on CPU; SQLite execution took 0.005 seconds.
+The Streamlit demo selects a Spider SQLite database, generates schema-aware SQL with the local LoRA model, executes it read-only, and displays the result with model and SQL latency. This verified `college_2` example generated a valid grouped student count and ran read-only in SQLite (0.005 seconds). The screenshot is an early capture with the unmerged LoRA adapter, so its 25.17-second model latency is not representative: the merged Q4_K_M model answers in about 1.4 seconds (median over 20 requests) on the same laptop CPU.
 
 ![Streamlit text-to-SQL demo showing a successful query and result table](docs/images/streamlit-demo.png)
 
