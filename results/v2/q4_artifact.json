@@ -1,0 +1,8 @@
+{
+  "format": "GGUF V3",
+  "quantization": "Q4_K_M",
+  "size_bytes": 986048288,
+  "sha256": "6d36e90ceebabb2bccc86afe7b2df89c2f2303d0bc8b288ee87c4d661d7caad5",
+  "converter": "llama.cpp b12359",
+  "source": "qwen-1.5b-lora-v2-merged"
+}

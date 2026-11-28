@@ -15,21 +15,24 @@ All numbers below come from the saved Kaggle runs. Raw per-question predictions 
 
 ## V2 pre-registration and status
 
-[`ROADMAP_V2.md`](ROADMAP_V2.md) froze the run-2 protocol before results were observed. All three models were scored on the same locked 2,147-example Spider test split with greedy decoding and the official test-suite exact-set evaluator. Raw rows, summaries, paired tests, and the generated target report are under `results/v2/`.
+[`ROADMAP_V2.md`](ROADMAP_V2.md) froze the run-2 protocol before results were observed. Base, Run 1, Run 2, and Q4_K_M were scored on the same locked 2,147-example Spider test split with greedy decoding and the official test-suite exact-set evaluator. Raw rows, summaries, paired tests, and the generated target report are under `results/v2/`.
 
-| Model | Execution accuracy (95% CI) | Official exact set | Valid SQL | Mean T4 latency |
+| Model | Execution accuracy (95% CI) | Official exact set | Valid SQL | Mean generation latency |
 |---|---:|---:|---:|---:|
 | Base Qwen | 53.05% (50.95–55.15%) | 37.45% | 77.41% | 1.42 s |
 | Run 1 | 56.73% (54.63–58.78%) | 51.42% | 77.55% | 2.49 s |
 | Run 2 | **58.78%** (56.68–60.83%) | **53.14%** | **78.20%** | 2.68 s |
+| Run 2 Q4_K_M | 58.45% (56.36–60.50%) | 51.70% | **78.48%** | 2.89 s |
+
+Base, Run 1, and Run 2 latency was measured on a Kaggle T4. Q4_K_M latency was measured on the laptop CPU; the separate 20-request demo benchmark had a 1.41-second median.
 
 | Target | Result | Status |
 |---|---|---|
 | V1: Run 2 ≥ base +10 points and p < 0.05 | +5.73 points; McNemar p = 6.10×10⁻¹⁰ | **Missed** |
 | V2: Run 2 beats Run 1 | +2.05 points; McNemar p = 0.0151 | **Met** |
 | V3: Run 2 valid SQL ≥ base | 78.20% vs 77.41% | **Met** |
-| V4: Q4 loses ≤3 points | GGUF evaluation not run | **Pending** |
-| V5: laptop median latency <5 s | laptop benchmark not run | **Pending** |
+| V4: Q4 loses ≤3 points | −0.33 points (58.45% vs 58.78%) | **Met** |
+| V5: laptop median latency <5 s | Q4_K_M median 1.41 s over 20 CPU requests | **Met** |
 
 Run 2 produced a statistically reliable improvement, but the pre-registered +10-point effect-size target was not met and is reported as a miss. The largest difficulty gain over base was on extra-hard questions: 43.98% versus 32.77% (+11.20 points).
 
@@ -86,14 +89,14 @@ The Streamlit demo selects a Spider SQLite database, generates schema-aware SQL 
 - Hugging Face and OpenAI-compatible model adapters;
 - read-only SQLite execution, a five-second progress timeout, ordered/unordered result comparison, valid-SQL rate, bootstrap confidence intervals, and an exact paired McNemar test;
 - resumable raw runs with incremental checkpoints and cost/latency/token logging;
-- a Kaggle QLoRA notebook with a smoke test, SQL-completion-only loss, checkpoint resume, baseline, training, evaluation, comparison, and artifact packaging;
+- Kaggle LoRA notebooks with smoke tests, SQL-completion-only loss, checkpoint resume, baseline, training, evaluation, comparison, and artifact packaging (Run 1 used QLoRA; Run 2 used FP16 LoRA);
 - Q4_K_M/Q8_0 export commands for llama.cpp;
 - a local Streamlit demo for bundled Spider databases or uploaded SQLite files;
 - the pinned official Spider exact-set evaluator and difficulty labels;
 - explicit syntax/schema/timeout/empty/wrong-result failure categories;
 - unit tests, linting, and CI that need neither a GPU nor an API key.
 
-The training and locked full-set evaluation are complete. GGUF conversion, Q4 evaluation, and the laptop CPU benchmark remain before V4 and V5 can be resolved; the optional GPT-OSS reference is not required for V1–V5.
+The training, locked full-set evaluations, Q4_K_M conversion, and laptop CPU benchmark are complete. Q4_K_M retained 58.45% execution accuracy, only 0.33 points below the merged Run-2 model, and the demo benchmark reached 1.41 seconds median latency. V4 and V5 are both met. The optional GPT-OSS reference is not required for V1–V5.
 
 ## Quick start
 

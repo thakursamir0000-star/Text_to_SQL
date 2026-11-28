@@ -1,0 +1,402 @@
+[
+  {
+    "index": 0,
+    "db_id": "concert_singer",
+    "question": "How many singers do we have?",
+    "adapter_sql": "SELECT count(*) FROM singer",
+    "merged_sql": "SELECT count(*) FROM singer",
+    "identical": true
+  },
+  {
+    "index": 1,
+    "db_id": "concert_singer",
+    "question": "What is the total number of singers?",
+    "adapter_sql": "SELECT count(*) FROM singer",
+    "merged_sql": "SELECT count(*) FROM singer",
+    "identical": true
+  },
+  {
+    "index": 2,
+    "db_id": "concert_singer",
+    "question": "Show name, country, age for all singers ordered by age from the oldest to the youngest.",
+    "adapter_sql": "SELECT Name ,  Country ,  Age FROM singer ORDER BY Age DESC",
+    "merged_sql": "SELECT Name ,  Country ,  Age FROM singer ORDER BY Age DESC",
+    "identical": true
+  },
+  {
+    "index": 3,
+    "db_id": "concert_singer",
+    "question": "What are the names, countries, and ages for every singer in descending order of age?",
+    "adapter_sql": "SELECT name ,  country ,  age FROM singer ORDER BY age DESC",
+    "merged_sql": "SELECT name ,  country ,  age FROM singer ORDER BY age DESC",
+    "identical": true
+  },
+  {
+    "index": 4,
+    "db_id": "concert_singer",
+    "question": "What is the average, minimum, and maximum age of all singers from France?",
+    "adapter_sql": "SELECT avg(age) ,  min(age) ,  max(age) FROM singer WHERE country  =  'France'",
+    "merged_sql": "SELECT avg(age) ,  min(age) ,  max(age) FROM singer WHERE country  =  'France'",
+    "identical": true
+  },
+  {
+    "index": 5,
+    "db_id": "concert_singer",
+    "question": "What is the average, minimum, and maximum age for all French singers?",
+    "adapter_sql": "SELECT avg(age) ,  min(age) ,  max(age) FROM singer WHERE country  =  \"France\"",
+    "merged_sql": "SELECT avg(age) ,  min(age) ,  max(age) FROM singer WHERE country  =  \"France\"",
+    "identical": true
+  },
+  {
+    "index": 6,
+    "db_id": "concert_singer",
+    "question": "Show the name and the release year of the song by the youngest singer.",
+    "adapter_sql": "SELECT T1.song_name ,  T1.song_release_year FROM singer AS T1 JOIN singer_in_concert AS T2 ON T1.singer_id  =  T2.singer_id WHERE T1.age  =  (SELECT min(age) FROM singer)",
+    "merged_sql": "SELECT T1.song_name ,  T1.song_release_year FROM singer AS T1 JOIN singer_in_concert AS T2 ON T1.singer_id  =  T2.singer_id WHERE T1.age  =  (SELECT min(age) FROM singer)",
+    "identical": true
+  },
+  {
+    "index": 7,
+    "db_id": "concert_singer",
+    "question": "What are the names and release years for all the songs of the youngest singer?",
+    "adapter_sql": "SELECT T1.song_name ,  T1.song_release_year FROM song AS T1 JOIN singer AS T2 ON T1.singer_id  =  T2.singer_id ORDER BY T2.age LIMIT 1",
+    "merged_sql": "SELECT T1.song_name ,  T1.song_release_year FROM song AS T1 JOIN singer AS T2 ON T1.singer_id  =  T2.singer_id ORDER BY T2.age LIMIT 1",
+    "identical": true
+  },
+  {
+    "index": 8,
+    "db_id": "concert_singer",
+    "question": "What are all distinct countries where singers above age 20 are from?",
+    "adapter_sql": "SELECT DISTINCT country FROM singer WHERE age  >  20",
+    "merged_sql": "SELECT DISTINCT country FROM singer WHERE age  >  20",
+    "identical": true
+  },
+  {
+    "index": 9,
+    "db_id": "concert_singer",
+    "question": "What are  the different countries with singers above age 20?",
+    "adapter_sql": "SELECT DISTINCT country FROM singer WHERE age  >  20",
+    "merged_sql": "SELECT DISTINCT country FROM singer WHERE age  >  20",
+    "identical": true
+  },
+  {
+    "index": 10,
+    "db_id": "concert_singer",
+    "question": "Show all countries and the number of singers in each country.",
+    "adapter_sql": "SELECT Country ,  count(*) FROM singer GROUP BY Country",
+    "merged_sql": "SELECT Country ,  count(*) FROM singer GROUP BY Country",
+    "identical": true
+  },
+  {
+    "index": 11,
+    "db_id": "concert_singer",
+    "question": "How many singers are from each country?",
+    "adapter_sql": "SELECT count(*) ,  Country FROM singer GROUP BY Country",
+    "merged_sql": "SELECT count(*) ,  Country FROM singer GROUP BY Country",
+    "identical": true
+  },
+  {
+    "index": 12,
+    "db_id": "concert_singer",
+    "question": "List all song names by singers above the average age.",
+    "adapter_sql": "SELECT T1.song_name FROM singer AS T1 JOIN singer_in_concert AS T2 ON T1.singer_id  =  T2.singer_id WHERE T1.age  >  (SELECT avg(age) FROM singer)",
+    "merged_sql": "SELECT T1.song_name FROM singer AS T1 JOIN singer_in_concert AS T2 ON T1.singer_id  =  T2.singer_id WHERE T1.age  >  (SELECT avg(age) FROM singer)",
+    "identical": true
+  },
+  {
+    "index": 13,
+    "db_id": "concert_singer",
+    "question": "What are all the song names by singers who are older than average?",
+    "adapter_sql": "SELECT T1.song_name FROM singer AS T1 JOIN singer_in_concert AS T2 ON T1.singer_id  =  T2.singer_id WHERE T1.age  >  (SELECT avg(age) FROM singer)",
+    "merged_sql": "SELECT T1.song_name FROM singer AS T1 JOIN singer_in_concert AS T2 ON T1.singer_id  =  T2.singer_id WHERE T1.age  >  (SELECT avg(age) FROM singer)",
+    "identical": true
+  },
+  {
+    "index": 14,
+    "db_id": "concert_singer",
+    "question": "Show location and name for all stadiums with a capacity between 5000 and 10000.",
+    "adapter_sql": "SELECT LOCATION ,  NAME FROM stadium WHERE Capacity BETWEEN 5000 AND 10000",
+    "merged_sql": "SELECT LOCATION ,  NAME FROM stadium WHERE Capacity BETWEEN 5000 AND 10000",
+    "identical": true
+  },
+  {
+    "index": 15,
+    "db_id": "concert_singer",
+    "question": "What are the locations and names of all stations with capacity between 5000 and 10000?",
+    "adapter_sql": "SELECT LOCATION ,  name FROM stadium WHERE capacity BETWEEN 5000 AND 10000",
+    "merged_sql": "SELECT LOCATION ,  name FROM stadium WHERE capacity BETWEEN 5000 AND 10000",
+    "identical": true
+  },
+  {
+    "index": 16,
+    "db_id": "concert_singer",
+    "question": "What is the maximum capacity and the average of all stadiums ?",
+    "adapter_sql": "SELECT max(capacity) ,  avg(capacity) FROM stadium",
+    "merged_sql": "SELECT max(capacity) ,  avg(capacity) FROM stadium",
+    "identical": true
+  },
+  {
+    "index": 17,
+    "db_id": "concert_singer",
+    "question": "What is the average and maximum capacities for all stadiums ?",
+    "adapter_sql": "SELECT avg(capacity) ,  max(capacity) FROM stadium",
+    "merged_sql": "SELECT avg(capacity) ,  max(capacity) FROM stadium",
+    "identical": true
+  },
+  {
+    "index": 18,
+    "db_id": "concert_singer",
+    "question": "What is the name and capacity for the stadium with highest average attendance?",
+    "adapter_sql": "SELECT name ,  capacity FROM stadium ORDER BY average DESC LIMIT 1",
+    "merged_sql": "SELECT name ,  capacity FROM stadium ORDER BY average DESC LIMIT 1",
+    "identical": true
+  },
+  {
+    "index": 19,
+    "db_id": "concert_singer",
+    "question": "What is the name and capacity for the stadium with the highest average attendance?",
+    "adapter_sql": "SELECT name ,  capacity FROM stadium ORDER BY average DESC LIMIT 1",
+    "merged_sql": "SELECT name ,  capacity FROM stadium ORDER BY average DESC LIMIT 1",
+    "identical": true
+  },
+  {
+    "index": 20,
+    "db_id": "concert_singer",
+    "question": "How many concerts are there in year 2014 or 2015?",
+    "adapter_sql": "SELECT count(*) FROM concert WHERE YEAR  =  2014 OR YEAR  =  2015",
+    "merged_sql": "SELECT count(*) FROM concert WHERE YEAR  =  2014 OR YEAR  =  2015",
+    "identical": true
+  },
+  {
+    "index": 21,
+    "db_id": "concert_singer",
+    "question": "How many concerts occurred in 2014 or 2015?",
+    "adapter_sql": "SELECT count(*) FROM concert WHERE YEAR  =  2014 OR YEAR  =  2015",
+    "merged_sql": "SELECT count(*) FROM concert WHERE YEAR  =  2014 OR YEAR  =  2015",
+    "identical": true
+  },
+  {
+    "index": 22,
+    "db_id": "concert_singer",
+    "question": "Show the stadium name and the number of concerts in each stadium.",
+    "adapter_sql": "SELECT T2.name ,  count(*) FROM concert AS T1 JOIN stadium AS T2 ON T1.stadium_id  =  T2.stadium_id GROUP BY T2.name",
+    "merged_sql": "SELECT T2.name ,  count(*) FROM concert AS T1 JOIN stadium AS T2 ON T1.stadium_id  =  T2.stadium_id GROUP BY T2.name",
+    "identical": true
+  },
+  {
+    "index": 23,
+    "db_id": "concert_singer",
+    "question": "For each stadium, how many concerts play there?",
+    "adapter_sql": "SELECT T2.name ,  count(*) FROM concert AS T1 JOIN stadium AS T2 ON T1.stadium_id  =  T2.stadium_id GROUP BY T2.name",
+    "merged_sql": "SELECT T2.name ,  count(*) FROM concert AS T1 JOIN stadium AS T2 ON T1.stadium_id  =  T2.stadium_id GROUP BY T2.name",
+    "identical": true
+  },
+  {
+    "index": 24,
+    "db_id": "concert_singer",
+    "question": "Show the stadium name and capacity with most number of concerts in year 2014 or after.",
+    "adapter_sql": "SELECT T2.name ,  T2.capacity FROM concert AS T1 JOIN stadium AS T2 ON T1.stadium_id  =  T2.stadium_id WHERE T1.year  >=  2014 GROUP BY T2.name ORDER BY count(*) DESC LIMIT 1",
+    "merged_sql": "SELECT T2.name ,  T2.capacity FROM concert AS T1 JOIN stadium AS T2 ON T1.stadium_id  =  T2.stadium_id WHERE T1.year  >=  2014 GROUP BY T2.name ORDER BY count(*) DESC LIMIT 1",
+    "identical": true
+  },
+  {
+    "index": 25,
+    "db_id": "concert_singer",
+    "question": "What is the name and capacity of the stadium with the most concerts after 2013 ?",
+    "adapter_sql": "SELECT T2.name ,  T2.capacity FROM concert AS T1 JOIN stadium AS T2 ON T1.stadium_id  =  T2.stadium_id WHERE T1.year  >  2013 GROUP BY T2.stadium_id ORDER BY count(*) DESC LIMIT 1",
+    "merged_sql": "SELECT T2.name ,  T2.capacity FROM concert AS T1 JOIN stadium AS T2 ON T1.stadium_id  =  T2.stadium_id WHERE T1.year  >  2013 GROUP BY T2.stadium_id ORDER BY count(*) DESC LIMIT 1",
+    "identical": true
+  },
+  {
+    "index": 26,
+    "db_id": "concert_singer",
+    "question": "Which year has most number of concerts?",
+    "adapter_sql": "SELECT YEAR FROM concert GROUP BY YEAR ORDER BY count(*) DESC LIMIT 1",
+    "merged_sql": "SELECT YEAR FROM concert GROUP BY YEAR ORDER BY count(*) DESC LIMIT 1",
+    "identical": true
+  },
+  {
+    "index": 27,
+    "db_id": "concert_singer",
+    "question": "What is the year that had the most concerts?",
+    "adapter_sql": "SELECT YEAR FROM concert GROUP BY YEAR ORDER BY count(*) DESC LIMIT 1",
+    "merged_sql": "SELECT YEAR FROM concert GROUP BY YEAR ORDER BY count(*) DESC LIMIT 1",
+    "identical": true
+  },
+  {
+    "index": 28,
+    "db_id": "concert_singer",
+    "question": "Show the stadium names without any concert.",
+    "adapter_sql": "SELECT name FROM stadium WHERE stadium_id NOT IN (SELECT stadium_id FROM concert)",
+    "merged_sql": "SELECT name FROM stadium WHERE stadium_id NOT IN (SELECT stadium_id FROM concert)",
+    "identical": true
+  },
+  {
+    "index": 29,
+    "db_id": "concert_singer",
+    "question": "What are the names of the stadiums without any concerts?",
+    "adapter_sql": "SELECT name FROM stadium WHERE stadium_id NOT IN (SELECT stadium_id FROM concert)",
+    "merged_sql": "SELECT name FROM stadium WHERE stadium_id NOT IN (SELECT stadium_id FROM concert)",
+    "identical": true
+  },
+  {
+    "index": 30,
+    "db_id": "concert_singer",
+    "question": "Show countries where a singer above age 40 and a singer below 30 are from.",
+    "adapter_sql": "SELECT country FROM singer WHERE age  >  40 INTERSECT SELECT country FROM singer WHERE age  <  30",
+    "merged_sql": "SELECT country FROM singer WHERE age  >  40 INTERSECT SELECT country FROM singer WHERE age  <  30",
+    "identical": true
+  },
+  {
+    "index": 31,
+    "db_id": "concert_singer",
+    "question": "Show names for all stadiums except for stadiums having a concert in year 2014.",
+    "adapter_sql": "SELECT name FROM stadium WHERE stadium_id NOT IN (SELECT stadium_id FROM concert WHERE YEAR != 2014)",
+    "merged_sql": "SELECT name FROM stadium WHERE stadium_id NOT IN (SELECT stadium_id FROM concert WHERE YEAR != 2014)",
+    "identical": true
+  },
+  {
+    "index": 32,
+    "db_id": "concert_singer",
+    "question": "What are the names of all stadiums that did not have a concert in 2014?",
+    "adapter_sql": "SELECT name FROM stadium WHERE stadium_id NOT IN (SELECT stadium_id FROM concert WHERE YEAR != 2014)",
+    "merged_sql": "SELECT name FROM stadium WHERE stadium_id NOT IN (SELECT stadium_id FROM concert WHERE YEAR != 2014)",
+    "identical": true
+  },
+  {
+    "index": 33,
+    "db_id": "concert_singer",
+    "question": "Show the name and theme for all concerts and the number of singers in each concert.",
+    "adapter_sql": "SELECT T1.concert_name ,  T1.theme ,  count(*) FROM concert AS T1 JOIN singer_in_concert AS T2 ON T1.concert_id  =  T2.concert_id GROUP BY T1.concert_id",
+    "merged_sql": "SELECT T1.concert_name ,  T1.theme ,  count(*) FROM concert AS T1 JOIN singer_in_concert AS T2 ON T1.concert_id  =  T2.concert_id GROUP BY T1.concert_id",
+    "identical": true
+  },
+  {
+    "index": 34,
+    "db_id": "concert_singer",
+    "question": "What are the names , themes , and number of singers for every concert ?",
+    "adapter_sql": "SELECT T1.concert_name ,  T1.theme ,  count(*) FROM concert AS T1 JOIN singer_in_concert AS T2 ON T1.concert_id  =  T2.concert_id GROUP BY T1.concert_id",
+    "merged_sql": "SELECT T1.concert_name ,  T1.theme ,  count(*) FROM concert AS T1 JOIN singer_in_concert AS T2 ON T1.concert_id  =  T2.concert_id GROUP BY T1.concert_id",
+    "identical": true
+  },
+  {
+    "index": 35,
+    "db_id": "concert_singer",
+    "question": "List singer names and number of concerts for each singer.",
+    "adapter_sql": "SELECT T1.name ,  count(*) FROM singer AS T1 JOIN singer_in_concert AS T2 ON T1.singer_id  =  T2.singer_id GROUP BY T1.singer_id",
+    "merged_sql": "SELECT T1.name ,  count(*) FROM singer AS T1 JOIN singer_in_concert AS T2 ON T1.singer_id  =  T2.singer_id GROUP BY T1.singer_id",
+    "identical": true
+  },
+  {
+    "index": 36,
+    "db_id": "concert_singer",
+    "question": "What are the names of the singers and number of concerts for each person?",
+    "adapter_sql": "SELECT T1.name ,  count(*) FROM singer AS T1 JOIN singer_in_concert AS T2 ON T1.singer_id  =  T2.singer_id GROUP BY T1.singer_id",
+    "merged_sql": "SELECT T1.name ,  count(*) FROM singer AS T1 JOIN singer_in_concert AS T2 ON T1.singer_id  =  T2.singer_id GROUP BY T1.singer_id",
+    "identical": true
+  },
+  {
+    "index": 37,
+    "db_id": "concert_singer",
+    "question": "List all singer names in concerts in year 2014.",
+    "adapter_sql": "SELECT T2.name FROM concert AS T1 JOIN singer AS T2 ON T1.singer_id  =  T2.Singer_ID WHERE T1.year  =  2014",
+    "merged_sql": "SELECT T2.name FROM concert AS T1 JOIN singer AS T2 ON T1.singer_id  =  T2.Singer_ID WHERE T1.year  =  2014",
+    "identical": true
+  },
+  {
+    "index": 38,
+    "db_id": "concert_singer",
+    "question": "What are the names of the singers who performed in a concert in 2014?",
+    "adapter_sql": "SELECT T3.name FROM concert AS T1 JOIN singer_in_concert AS T2 ON T1.concert_id  =  T2.concert_id JOIN singer AS T3 ON T2.singer_id  =  T3.Singer_ID WHERE T1.year  =  2014",
+    "merged_sql": "SELECT T3.name FROM concert AS T1 JOIN singer_in_concert AS T2 ON T1.concert_id  =  T2.concert_id JOIN singer AS T3 ON T2.singer_id  =  T3.Singer_ID WHERE T1.year  =  2014",
+    "identical": true
+  },
+  {
+    "index": 39,
+    "db_id": "concert_singer",
+    "question": "what is the name and nation of the singer who have a song having 'Hey' in its name?",
+    "adapter_sql": "SELECT T1.name ,  T1.country FROM singer AS T1 JOIN singer_in_concert AS T2 ON T1.singer_id  =  T2.singer_id JOIN concert AS T3 ON T2.concert_id  =  T3.concert_id WHERE T3.song_name LIKE '%Hey%'",
+    "merged_sql": "SELECT T1.name ,  T1.country FROM singer AS T1 JOIN singer_in_concert AS T2 ON T1.singer_id  =  T2.singer_id JOIN concert AS T3 ON T2.concert_id  =  T3.concert_id WHERE T3.song_name LIKE '%Hey%'",
+    "identical": true
+  },
+  {
+    "index": 40,
+    "db_id": "concert_singer",
+    "question": "What is the name and country of origin of every singer who has a song with the word 'Hey' in its title?",
+    "adapter_sql": "SELECT T1.name ,  T1.country FROM singer AS T1 JOIN singer_in_concert AS T2 ON T1.singer_id  =  T2.singer_id JOIN concert AS T3 ON T2.concert_id  =  T3.concert_id WHERE T3.concert_name LIKE '%Hey%'",
+    "merged_sql": "SELECT T1.name ,  T1.country FROM singer AS T1 JOIN singer_in_concert AS T2 ON T1.singer_id  =  T2.singer_id JOIN concert AS T3 ON T2.concert_id  =  T3.concert_id WHERE T3.concert_name LIKE '%Hey%'",
+    "identical": true
+  },
+  {
+    "index": 41,
+    "db_id": "concert_singer",
+    "question": "Find the name and location of the stadiums which some concerts happened in the years of both 2014 and 2015.",
+    "adapter_sql": "SELECT T1.name ,  T1.location FROM stadium AS T1 JOIN concert AS T2 ON T1.stadium_id  =  T2.stadium_id WHERE T2.year  =  2014 INTERSECT SELECT T1.name ,  T1.location FROM stadium AS T1 JOIN concert AS T2 ON T1.stadium_id  =  T2.stadium_id WHERE T2.year  =  2015",
+    "merged_sql": "SELECT T1.name ,  T1.location FROM stadium AS T1 JOIN concert AS T2 ON T1.stadium_id  =  T2.stadium_id WHERE T2.year  =  2014 INTERSECT SELECT T1.name ,  T1.location FROM stadium AS T1 JOIN concert AS T2 ON T1.stadium_id  =  T2.stadium_id WHERE T2.year  =  2015",
+    "identical": true
+  },
+  {
+    "index": 42,
+    "db_id": "concert_singer",
+    "question": "What are the names and locations of the stadiums that had concerts that occurred in both 2014 and 2015?",
+    "adapter_sql": "SELECT T1.name ,  T1.location FROM stadium AS T1 JOIN concert AS T2 ON T1.stadium_id  =  T2.stadium_id WHERE T2.year  =  2014 INTERSECT SELECT T1.name ,  T1.location FROM stadium AS T1 JOIN concert AS T2 ON T1.stadium_id  =  T2.stadium_id WHERE T2.year  =  2015",
+    "merged_sql": "SELECT T1.name ,  T1.location FROM stadium AS T1 JOIN concert AS T2 ON T1.stadium_id  =  T2.stadium_id WHERE T2.year  =  2014 INTERSECT SELECT T1.name ,  T1.location FROM stadium AS T1 JOIN concert AS T2 ON T1.stadium_id  =  T2.stadium_id WHERE T2.year  =  2015",
+    "identical": true
+  },
+  {
+    "index": 43,
+    "db_id": "concert_singer",
+    "question": "Find the number of concerts happened in the stadium with the highest capacity .",
+    "adapter_sql": "SELECT count(*) FROM concert AS T1 JOIN stadium AS T2 ON T1.stadium_id  =  T2.stadium_id WHERE T2.capacity  =  (SELECT max(capacity) FROM stadium)",
+    "merged_sql": "SELECT count(*) FROM concert AS T1 JOIN stadium AS T2 ON T1.stadium_id  =  T2.stadium_id WHERE T2.capacity  =  (SELECT max(capacity) FROM stadium)",
+    "identical": true
+  },
+  {
+    "index": 44,
+    "db_id": "concert_singer",
+    "question": "What are the number of concerts that occurred in the stadium with the largest capacity ?",
+    "adapter_sql": "SELECT count(*) FROM concert AS T1 JOIN stadium AS T2 ON T1.stadium_id  =  T2.stadium_id ORDER BY T2.capacity DESC LIMIT 1",
+    "merged_sql": "SELECT count(*) FROM concert AS T1 JOIN stadium AS T2 ON T1.stadium_id  =  T2.stadium_id ORDER BY T2.capacity DESC LIMIT 1",
+    "identical": true
+  },
+  {
+    "index": 45,
+    "db_id": "pets_1",
+    "question": "Find the number of pets whose weight is heavier than 10.",
+    "adapter_sql": "SELECT count(*) FROM pets WHERE weight  >  10",
+    "merged_sql": "SELECT count(*) FROM pets WHERE weight  >  10",
+    "identical": true
+  },
+  {
+    "index": 46,
+    "db_id": "pets_1",
+    "question": "How many pets have a greater weight than 10?",
+    "adapter_sql": "SELECT count(*) FROM pets WHERE weight  >  10",
+    "merged_sql": "SELECT count(*) FROM pets WHERE weight  >  10",
+    "identical": true
+  },
+  {
+    "index": 47,
+    "db_id": "pets_1",
+    "question": "Find the weight of the youngest dog.",
+    "adapter_sql": "SELECT T2.weight FROM pets AS T1 JOIN student AS T2 ON T1.petid  =  T2.stuid WHERE T1.Pettype  =  \"dog\" AND T2.age  =  (SELECT min(age) FROM student WHERE major  =  600)",
+    "merged_sql": "SELECT T2.weight FROM pets AS T1 JOIN student AS T2 ON T1.petid  =  T2.stuid WHERE T1.Pettype  =  \"dog\" AND T2.age  =  (SELECT min(age) FROM student WHERE major  =  600)",
+    "identical": true
+  },
+  {
+    "index": 48,
+    "db_id": "pets_1",
+    "question": "How much does the youngest dog weigh?",
+    "adapter_sql": "SELECT max(weight) FROM pets WHERE pettype  =  \"dog\" AND age  =  ( SELECT min(age) FROM pets WHERE pettype  =  \"dog\" )",
+    "merged_sql": "SELECT max(weight) FROM pets WHERE pettype  =  \"dog\" AND age  =  ( SELECT min(age) FROM pets WHERE pettype  =  \"dog\" )",
+    "identical": true
+  },
+  {
+    "index": 49,
+    "db_id": "pets_1",
+    "question": "Find the maximum weight for each type of pet. List the maximum weight and pet type.",
+    "adapter_sql": "SELECT max(weight) ,  pettype FROM pets GROUP BY pettype",
+    "merged_sql": "SELECT max(weight) ,  pettype FROM pets GROUP BY pettype",
+    "identical": true
+  }
+]

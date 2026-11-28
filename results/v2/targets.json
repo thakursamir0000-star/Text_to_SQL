@@ -21,12 +21,12 @@
       "run2_valid_sql_rate": 0.7820214252445272
     },
     "V4": {
-      "status": "pending",
-      "accuracy_loss": null
+      "status": "met",
+      "accuracy_loss": 0.00326036329762458
     },
     "V5": {
-      "status": "pending",
-      "median_latency_seconds": null
+      "status": "met",
+      "median_latency_seconds": 1.4079413000144996
     }
   }
 }

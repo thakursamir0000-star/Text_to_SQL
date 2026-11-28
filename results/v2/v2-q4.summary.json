@@ -1,0 +1,64 @@
+{
+  "count": 2147,
+  "execution_accuracy": 0.584536562645552,
+  "execution_accuracy_ci95": [
+    0.5635770843036796,
+    0.6050302748020494
+  ],
+  "exact_match_accuracy": 0.36376339077782954,
+  "valid_sql_rate": 0.7848160223567769,
+  "failure_types": {
+    "syntax_error": 16,
+    "timeout": 1,
+    "unknown_column": 267,
+    "unknown_table": 178,
+    "wrong_result": 430
+  },
+  "by_difficulty": {
+    "easy": {
+      "count": 470,
+      "accuracy": 0.7851063829787234
+    },
+    "extra": {
+      "count": 357,
+      "accuracy": 0.4425770308123249
+    },
+    "hard": {
+      "count": 463,
+      "accuracy": 0.5118790496760259
+    },
+    "medium": {
+      "count": 857,
+      "accuracy": 0.572928821470245
+    }
+  },
+  "official_exact_match_accuracy": 0.5170004657661854,
+  "model": "t2sql-v2-q4-k-m",
+  "backend": "api",
+  "total_cost_usd": 0,
+  "mean_latency_seconds": 2.8929453892880033,
+  "reproducibility": {
+    "seed": 42,
+    "model_revision": null,
+    "library_versions": {
+      "accelerate": "1.16.0",
+      "bitsandbytes": "not-installed",
+      "datasets": "not-installed",
+      "peft": "0.22.0",
+      "torch": "2.15.0",
+      "transformers": "4.57.6"
+    },
+    "hardware": {
+      "platform": "Windows-11-10.0.26300-SP0",
+      "machine": "AMD64",
+      "processor": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+      "cuda_available": false,
+      "cuda_version": null,
+      "gpu": null
+    },
+    "config_sha256": "d591ab5be7786f8d8ba283e18b8f6aff0d6b82677281adef022c527f8460c3cb",
+    "data_sha256": {
+      "examples": "0075a2b4f4964befb8da44da967c5564ca876519ebe5019e00f9c36b6b4b7a1c"
+    }
+  }
+}
