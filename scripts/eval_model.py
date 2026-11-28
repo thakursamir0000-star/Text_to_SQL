@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import statistics
 from pathlib import Path
 
 from tqdm import tqdm
@@ -10,8 +11,9 @@ from tqdm import tqdm
 from t2sql.data import read_jsonl
 from t2sql.evaluate import score_prediction, summarize
 from t2sql.extract import extract_sql
-from t2sql.models import HuggingFaceModel, OpenAICompatibleModel
+from t2sql.models import Generation, HuggingFaceModel, OpenAICompatibleModel
 from t2sql.prompts import build_messages
+from t2sql.repair import VARIANTS, generate_with_repair
 from t2sql.repro import runtime_metadata
 from t2sql.schema import schema_from_database, trim_schema
 from t2sql.spider_official import official_exact_match
@@ -56,6 +58,12 @@ def main() -> None:
         action="store_true",
         help="Resume an interrupted run from OUTPUT.partial without repeating completed examples",
     )
+    parser.add_argument(
+        "--repair",
+        choices=["none", *VARIANTS],
+        default="none",
+        help="v3 execution-feedback repair (see ROADMAP_V3.md); 'none' is the original one-attempt run",
+    )
     args = parser.parse_args()
 
     partial_output = args.output.with_suffix(args.output.suffix + ".partial")
@@ -94,9 +102,32 @@ def main() -> None:
             schema = trim_schema(
                 schema_from_database(database, args.sample_rows), args.max_schema_chars
             )
-            messages = build_messages(schema, example.question)
-            generation = model.generate_messages(messages, args.max_new_tokens)
-            predicted_sql = extract_sql(generation.text)
+            repair_fields: dict = {}
+            if args.repair == "none":
+                messages = build_messages(schema, example.question)
+                generation = model.generate_messages(messages, args.max_new_tokens)
+                predicted_sql = extract_sql(generation.text)
+            else:
+                outcome = generate_with_repair(
+                    model, database, schema, example.question, args.repair,
+                    args.max_new_tokens, args.timeout_seconds,
+                )
+                predicted_sql = outcome.sql
+                generation = Generation(
+                    text=outcome.sql,
+                    latency_seconds=outcome.latency_seconds,  # every attempt counts
+                    prompt_tokens=outcome.prompt_tokens,
+                    completion_tokens=outcome.completion_tokens,
+                )
+                repair_fields = {
+                    "repair_variant": args.repair,
+                    "needed_repair": outcome.needed_repair,
+                    "repaired": outcome.repaired,
+                    "model_calls": outcome.model_calls,
+                    "attempts": len(outcome.attempts),
+                    "first_sql": outcome.first_sql,
+                    "first_error": outcome.first_error,
+                }
             score = score_prediction(
                 database, predicted_sql, example.query, args.timeout_seconds
             )
@@ -129,6 +160,7 @@ def main() -> None:
                 "completion_tokens": generation.completion_tokens,
                 "cost_usd": generation.cost_usd,
                 "error": score["predicted"]["error"],
+                **repair_fields,
             }
             records.append(record)
             partial_handle.write(json.dumps(record, ensure_ascii=False) + "\n")
@@ -147,6 +179,7 @@ def main() -> None:
             "backend": args.backend,
             "total_cost_usd": sum(row["cost_usd"] or 0 for row in records),
             "mean_latency_seconds": sum(row["latency_seconds"] for row in records) / len(records),
+            "median_latency_seconds": statistics.median(row["latency_seconds"] for row in records),
             "reproducibility": runtime_metadata(
                 seed=args.seed,
                 model_revision=args.model_revision,
@@ -158,6 +191,19 @@ def main() -> None:
             ),
         }
     )
+    if args.repair != "none":
+        needed = [row for row in records if row["needed_repair"]]
+        summary["repair"] = {
+            "variant": args.repair,
+            "needed_repair": len(needed),
+            "needed_repair_share": len(needed) / len(records),
+            "repaired": sum(row["repaired"] for row in needed),
+            "repaired_share_of_needed": (
+                sum(row["repaired"] for row in needed) / len(needed) if needed else None
+            ),
+            "mean_attempts": sum(row["attempts"] for row in records) / len(records),
+            "mean_model_calls": sum(row["model_calls"] for row in records) / len(records),
+        }
     summary_path = args.output.with_suffix(".summary.json")
     summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
