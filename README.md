@@ -1,5 +1,7 @@
 # Text-to-SQL: fine-tune a small model, prove whether it pays off, serve it
 
+**Result:** a fine-tuned Qwen2.5-Coder-1.5B reaches **61.43%** execution accuracy on the official Spider test set (53.05% untuned), runs on a laptop CPU with a 2.93 s median, and costs $0 to serve. The targets were committed before the results, and the ones that were missed are reported as missed.
+
 This repository turns English questions into SQLite, evaluates answers by executing them, fine-tunes Qwen2.5-Coder-1.5B-Instruct with LoRA, prepares quantized GGUF export, and serves the model through a small Streamlit app.
 
 ## Demo
@@ -113,9 +115,10 @@ The Streamlit demo selects a Spider SQLite database, generates schema-aware SQL 
 - a local Streamlit demo for bundled Spider databases or uploaded SQLite files;
 - the pinned official Spider exact-set evaluator and difficulty labels;
 - explicit syntax/schema/timeout/empty/wrong-result failure categories;
+- execution-feedback repair (`--repair A|B|C`) with schema-name snapping, chosen on a dev sample, and a Kaggle notebook (`notebooks/text_to_sql_v3_repair_kaggle.ipynb`) that reproduces the v3 run;
 - unit tests, linting, and CI that need neither a GPU nor an API key.
 
-The training, locked full-set evaluations, Q4_K_M conversion, and laptop CPU benchmark are complete. Q4_K_M retained 58.45% execution accuracy, only 0.33 points below the merged Run-2 model, and the demo benchmark reached 1.41 seconds median latency. V4 and V5 are both met. The optional GPT-OSS reference is not required for V1–V5.
+The training, locked full-set evaluations, Q4_K_M conversion, and laptop CPU benchmark are complete. Q4_K_M retained 58.45% execution accuracy, only 0.33 points below the merged Run-2 model, and the demo benchmark reached 1.41 seconds median latency. V2 to V5 are met and V1 is missed. The optional GPT-OSS reference is not required for V1–V5.
 
 ## Quick start
 
@@ -183,6 +186,20 @@ python scripts/eval_model.py `
   --output results/raw/gpt-oss-20b.jsonl
 ```
 
+Execution-feedback repair on a model served by Ollama or any OpenAI-compatible server (`A` = one retry, `B` = two, `C` = name snapping plus two retries):
+
+```powershell
+python scripts/eval_model.py `
+  --backend api `
+  --base-url http://127.0.0.1:11434/v1 `
+  --model t2sql-q4 `
+  --examples D:/text-to-sql/data/processed_v2/official_test.jsonl `
+  --databases D:/text-to-sql/data/spider/test_database `
+  --official-tables-json D:/text-to-sql/data/spider/test_tables.json `
+  --repair C `
+  --output results/raw/v3-repair-c.jsonl
+```
+
 The runner refuses to overwrite an existing scored run. OpenRouter use is rejected unless both a provider and positive `OPENROUTER_BUDGET_USD` are present. It checks reported spend before each subsequent request; set an account-level provider budget too, because no client can prevent a single request from exceeding a tiny remaining balance.
 
 Compare paired outcomes:
@@ -204,6 +221,13 @@ python scripts/merge_adapter.py `
   --adapter D:/text-to-sql/models/adapter `
   --output D:/text-to-sql/models/merged
 ```
+
+## Limitations
+
+- Spider is a benchmark with clean schemas, not production data, so these scores do not transfer directly to a real company database.
+- Repair only helps queries that fail to run. It fixes about 22% of those, and it never retries a query that runs but returns the wrong answer.
+- The 4-bit model was scored on the full test set in v2 and only timed in v3. The v3 accuracy applies to the FP16 adapter.
+- The model has 1.5B parameters. It is far below large models on hard, multi-table questions (extra-hard accuracy is the weakest row in the difficulty table).
 
 ## Export and serve locally
 
