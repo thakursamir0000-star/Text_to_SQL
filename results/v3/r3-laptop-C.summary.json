@@ -1,0 +1,73 @@
+{
+  "count": 100,
+  "execution_accuracy": 0.71,
+  "execution_accuracy_ci95": [
+    0.62,
+    0.8
+  ],
+  "exact_match_accuracy": 0.44,
+  "valid_sql_rate": 0.86,
+  "failure_types": {
+    "syntax_error": 1,
+    "unknown_column": 8,
+    "unknown_table": 5,
+    "wrong_result": 15
+  },
+  "by_difficulty": {
+    "easy": {
+      "count": 20,
+      "accuracy": 0.95
+    },
+    "extra": {
+      "count": 12,
+      "accuracy": 0.5
+    },
+    "hard": {
+      "count": 26,
+      "accuracy": 0.6538461538461539
+    },
+    "medium": {
+      "count": 42,
+      "accuracy": 0.6904761904761905
+    }
+  },
+  "official_exact_match_accuracy": 0.64,
+  "model": "t2sql-q4",
+  "backend": "api",
+  "total_cost_usd": 0,
+  "mean_latency_seconds": 5.40525341400149,
+  "median_latency_seconds": 2.930611300005694,
+  "reproducibility": {
+    "seed": 42,
+    "model_revision": null,
+    "library_versions": {
+      "accelerate": "1.16.0",
+      "bitsandbytes": "not-installed",
+      "datasets": "not-installed",
+      "peft": "0.22.0",
+      "torch": "2.15.0",
+      "transformers": "4.57.6"
+    },
+    "hardware": {
+      "platform": "Windows-11-10.0.26300-SP0",
+      "machine": "AMD64",
+      "processor": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+      "cuda_available": false,
+      "cuda_version": null,
+      "gpu": null
+    },
+    "config_sha256": "2bc549dd1bacc42c35ba6314cafb686ca6b7d077ca6b3e014acc8fb2ae2c1bbd",
+    "data_sha256": {
+      "examples": "4c3923cfeced858adfcc924716f62cec145ee08b80ec4e3361f517d2c952949c"
+    }
+  },
+  "repair": {
+    "variant": "C",
+    "needed_repair": 21,
+    "needed_repair_share": 0.21,
+    "repaired": 7,
+    "repaired_share_of_needed": 0.3333333333333333,
+    "mean_attempts": 1.39,
+    "mean_model_calls": 1.35
+  }
+}

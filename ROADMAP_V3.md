@@ -95,6 +95,6 @@ Paired exact McNemar: 57 questions fixed, 0 broken, p = 1.4e-17. Median latency 
 |---|---|
 | R1: at least 60.78% and p < 0.05 | **Met** (61.43%, p < 0.001) |
 | R2: valid SQL at least 85% | **Missed** (82.95%) |
-| R3: laptop Q4 median under 5 s | Not measured yet |
+| R3: laptop Q4 median under 5 s | **Met** (median 2.93 s, mean 5.41 s, 100 random official test questions, Q4 via Ollama, CPU) |
 
 Files: `results/v3/chosen.json`, `run2-vs-v3.json`, `v3-*.summary.json`.
