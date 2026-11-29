@@ -1,0 +1,57 @@
+{
+  "chosen": "C",
+  "rule": [
+    "Among variants A, B and C: the highest dev execution accuracy whose median latency is at most",
+    "5 seconds; on a tie, the simpler variant (A, then B, then C). The reference run (\"none\") is"
+  ],
+  "dev": {
+    "none": {
+      "execution_accuracy": 0.5566666666666666,
+      "valid_sql_rate": 0.7366666666666667,
+      "median_latency_seconds": 2.1694045480000455,
+      "repair": null
+    },
+    "A": {
+      "execution_accuracy": 0.5666666666666667,
+      "valid_sql_rate": 0.7633333333333333,
+      "median_latency_seconds": 2.7683735675001344,
+      "repair": {
+        "variant": "A",
+        "needed_repair": 79,
+        "needed_repair_share": 0.2633333333333333,
+        "repaired": 8,
+        "repaired_share_of_needed": 0.10126582278481013,
+        "mean_attempts": 1.2633333333333334,
+        "mean_model_calls": 1.2633333333333334
+      }
+    },
+    "B": {
+      "execution_accuracy": 0.5733333333333334,
+      "valid_sql_rate": 0.77,
+      "median_latency_seconds": 2.808886182500146,
+      "repair": {
+        "variant": "B",
+        "needed_repair": 79,
+        "needed_repair_share": 0.2633333333333333,
+        "repaired": 10,
+        "repaired_share_of_needed": 0.12658227848101267,
+        "mean_attempts": 1.5,
+        "mean_model_calls": 1.5
+      }
+    },
+    "C": {
+      "execution_accuracy": 0.5833333333333334,
+      "valid_sql_rate": 0.7933333333333333,
+      "median_latency_seconds": 2.7392482760001258,
+      "repair": {
+        "variant": "C",
+        "needed_repair": 79,
+        "needed_repair_share": 0.2633333333333333,
+        "repaired": 17,
+        "repaired_share_of_needed": 0.21518987341772153,
+        "mean_attempts": 1.49,
+        "mean_model_calls": 1.4433333333333334
+      }
+    }
+  }
+}

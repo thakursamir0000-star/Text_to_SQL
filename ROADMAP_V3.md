@@ -84,3 +84,17 @@ What happened before this addendum: a laptop run of the no-repair reference on t
 Everything else is as written above: only the database's error text is used, no reference SQL is shown to the model, a query that runs but is wrong is never retried, the variant is chosen on the 300-question dev sample only, and the chosen variant is run once on the locked 2,147-question test set.
 
 Stated limit: these results apply to the FP16 adapter model. They say nothing about the 4-bit model beyond what R3's laptop sample shows. If repair helps, checking that it also helps the 4-bit model is a separate follow-up, like V4 was.
+
+## Results (Kaggle T4, FP16 adapter, variant chosen on dev only)
+
+Dev sample (300 questions): none 55.67%, A 56.67%, B 57.33%, **C 58.33%**. The rule chose C (snap + repair x2, median latency 2.74 s).
+Locked test run (2,147 questions, run once): **61.43%** against Run 2's 58.78%, +2.65 points. Valid SQL 82.95% (Run 2: 78.20%).
+Paired exact McNemar: 57 questions fixed, 0 broken, p = 1.4e-17. Median latency on the T4: 2.62 s.
+
+| Target | Result |
+|---|---|
+| R1: at least 60.78% and p < 0.05 | **Met** (61.43%, p < 0.001) |
+| R2: valid SQL at least 85% | **Missed** (82.95%) |
+| R3: laptop Q4 median under 5 s | Not measured yet |
+
+Files: `results/v3/chosen.json`, `run2-vs-v3.json`, `v3-*.summary.json`.

@@ -1,0 +1,51 @@
+{
+  "count": 300,
+  "execution_accuracy": 0.5566666666666666,
+  "execution_accuracy_ci95": [
+    0.5,
+    0.6133333333333333
+  ],
+  "exact_match_accuracy": 0.3566666666666667,
+  "valid_sql_rate": 0.7366666666666667,
+  "failure_types": {
+    "syntax_error": 1,
+    "unknown_column": 47,
+    "unknown_table": 31,
+    "wrong_result": 54
+  },
+  "by_difficulty": {
+    "unknown": {
+      "count": 300,
+      "accuracy": 0.5566666666666666
+    }
+  },
+  "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+  "backend": "hf",
+  "total_cost_usd": 0,
+  "mean_latency_seconds": 2.5384673091133325,
+  "median_latency_seconds": 2.1694045480000455,
+  "reproducibility": {
+    "seed": 42,
+    "model_revision": null,
+    "library_versions": {
+      "accelerate": "1.1.1",
+      "bitsandbytes": "not-installed",
+      "datasets": "4.8.5",
+      "peft": "0.13.2",
+      "torch": "2.11.0+cu130",
+      "transformers": "4.46.3"
+    },
+    "hardware": {
+      "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+      "machine": "x86_64",
+      "processor": "x86_64",
+      "cuda_available": true,
+      "cuda_version": "13.0",
+      "gpu": "Tesla T4"
+    },
+    "config_sha256": "4cbe4534adfa5c300a679819c740272f8a5db4b0f967ce7e8e11d295ec3cc1a6",
+    "data_sha256": {
+      "examples": "a2e46e20b782b00787b78512fb2374e4c4f81926033137729a8006945dd59289"
+    }
+  }
+}
