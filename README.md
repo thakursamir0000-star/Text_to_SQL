@@ -48,6 +48,19 @@ The local v2 foundation now includes one canonical Qwen chat-message builder for
 
 Run 2 was trained on Kaggle with 5,000 examples, seed 42, identical train/inference chat templates, LoRA rank 16, and early stopping. It stopped at step 1,000 (epoch 1.6); the best checkpoint was step 400 with validation loss 0.1949. The evaluation files share data hash `43006965…9472da2` and report a Tesla T4, CUDA 13.0, Transformers 4.46.3, and PEFT 0.13.2.
 
+## V3: execution-feedback repair
+
+When a generated query fails in SQLite, the model sees the database error and tries again, up to twice. Before the first retry, an unknown table or column name is replaced by the closest real name in the schema, but only when the match is clear. Only the error text is used. The reference SQL is never an input, and a query that runs but returns the wrong answer is never retried. The plan ([`ROADMAP_V3.md`](ROADMAP_V3.md)) was committed before any result, and the repair variant was chosen on a 300-question Spider dev sample, not on the test set.
+
+| Run 2 adapter, Kaggle T4, 2,147 official test questions | Execution accuracy | Valid SQL |
+|---|---:|---:|
+| Run 2, one attempt | 58.78% | 78.20% |
+| Run 2 + repair | **61.43%** | **82.95%** |
+
+Repair fixed 57 questions and broke none (exact paired McNemar p = 1.4×10⁻¹⁷), a gain of 2.65 points. Median latency on the T4 was 2.62 s. On dev, accuracy rose from 55.67% with no repair to 56.67%, 57.33% and 58.33% for one retry, two retries, and name snapping plus two retries. Repair is applied to 21.8% of test questions (the ones that failed to run) and fixes 21.8% of those.
+
+On the laptop CPU with the Q4_K_M model through Ollama, the median was 2.93 s over 100 randomly drawn official test questions (mean 5.41 s, because a few questions need two retries). That sample is too small to quote an accuracy from. These numbers apply to the FP16 adapter; the 4-bit model was only timed, not re-scored on the full test set.
+
 ## Lightweight portfolio experiment
 
 The first working release uses a fixed, database-safe subset: 2,500 training examples, 200 validation examples, and 200 Spider-dev test examples. It trains for one epoch at a 1,024-token maximum length and compares only the untuned and fine-tuned Qwen models. GPT-OSS baselines and GGUF quantization remain optional extensions after the core result is complete.
